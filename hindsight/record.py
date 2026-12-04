@@ -165,6 +165,20 @@ class Scrubber:
                     "<user>",
                 )
             )
+            # A home path cut inside the account name by whoever truncated the
+            # text (a long log, an assertion message) still names the account.
+            parent = os.path.dirname((home or "").rstrip("/\\"))
+            stems = "|".join(re.escape(user[:i]) for i in range(len(user) - 1, 0, -1))
+            for spelling in path_spellings(parent):
+                self._rules.append(
+                    (
+                        re.compile(
+                            r"%s(?:\\\\|[\\/])(?:%s)(?![\w.@-])" % (re.escape(spelling), stems),
+                            re.IGNORECASE,
+                        ),
+                        "~",
+                    )
+                )
         # The user's own Claude config tree (transcripts, notes, other
         # projects' state) says nothing about this repo: keep only the root.
         self._rules.append((_CLAUDE_TREE, "~/.claude/…"))
@@ -249,8 +263,10 @@ def slim(event, scrub):
     """Reduce a hook event to the fields the graph needs."""
     name = event.get("hook_event_name", "")
 
+    # Scrub first, cut after: a cut through a path or a token would leave a
+    # piece (`/Users/an…`, `ghp_aaaa…`) that no rule recognises any more.
     def clean(value, limit=MAX_FIELD):
-        return scrub.text(redact(value[:limit]))
+        return scrub.text(redact(value))[:limit]
 
     data = {}
     if event.get("prompt_id"):
@@ -268,7 +284,7 @@ def slim(event, scrub):
         for key in PATH_KEYS:
             value = tool_input.get(key)
             if isinstance(value, str) and value:
-                data[key] = scrub.path(redact(value[:MAX_FIELD]))
+                data[key] = scrub.path(redact(value))[:MAX_FIELD]
         for key in TEXT_KEYS:
             value = tool_input.get(key)
             if isinstance(value, str) and value:

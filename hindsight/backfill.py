@@ -251,12 +251,14 @@ def parse_transcripts(paths):
                             "ts": ts,
                             "name": block.get("name") or "",
                             "file": target if isinstance(target, str) else "",
+                            # Kept whole: it is scrubbed before it is cut
+                            # (DETAIL_CHARS), or a path could be cut in half.
                             "detail": str(
                                 tool_input.get("command")
                                 or tool_input.get("description")
                                 or target
                                 or ""
-                            )[:300],
+                            ),
                         }
                         if block.get("name") in WRITE_TOOLS and isinstance(target, str) and target:
                             slot["files"].add(target)
@@ -274,7 +276,7 @@ def parse_transcripts(paths):
                                 {
                                     "tool_use_id": block.get("tool_use_id") or "",
                                     "ts": ts,
-                                    "text": _clip(_result_text(block.get("content"))),
+                                    "text": _result_text(block.get("content")),
                                 }
                             )
     messages = [by_id[mid] for mid in order if by_id[mid]["model"] != "<synthetic>"]
@@ -282,6 +284,7 @@ def parse_transcripts(paths):
 
 
 FIX_WINDOW = 12  # tool calls after the failure where its retry may appear
+DETAIL_CHARS = 300  # what an episode keeps of the failed (and fixing) call
 _WORDS = re.compile(r"[a-z0-9_.-]{2,}")
 
 
@@ -295,6 +298,10 @@ def _alike(failed, candidate, floor=0.25):
 def build_episodes(sid, tool_uses, errors, rel_path, cwd, scrub):
     """One episode per failed tool call, with its first plausible fix."""
     errored_ids = {e["tool_use_id"] for e in errors}
+
+    def clean(value):
+        return scrub.text(redact(value or ""))
+
     ordered = sorted(tool_uses.items(), key=lambda item: item[1]["seq"])
     episodes = []
     for error in errors:
@@ -302,14 +309,13 @@ def build_episodes(sid, tool_uses, errors, rel_path, cwd, scrub):
         if use is None:
             continue
         file_rel = rel_path(use["file"], cwd) if use["file"] else None
-        text = scrub.text(
-            redact(
-                " ".join(
-                    part
-                    for part in (use["name"], file_rel or "", use["detail"], "→", error["text"])
-                    if part
-                )
-            )
+        # Scrub first, cut after: a cut through a path would leave a piece
+        # (`C:/Users/J…`) that no scrub rule recognises any more.
+        detail = clean(use["detail"])[:DETAIL_CHARS]
+        text = " ".join(
+            part
+            for part in (use["name"], file_rel or "", detail, "→", _clip(clean(error["text"])))
+            if part
         )[:1500]
         fix_id, fix = None, None
         for block_id, candidate in ordered:
@@ -324,7 +330,7 @@ def build_episodes(sid, tool_uses, errors, rel_path, cwd, scrub):
                 not file_rel
                 and candidate["name"] == use["name"]
                 and candidate["seq"] - use["seq"] <= FIX_WINDOW
-                and _alike(use["detail"], candidate["detail"])
+                and _alike(use["detail"][:DETAIL_CHARS], candidate["detail"][:DETAIL_CHARS])
             )
             if same_file or same_tool:
                 fix_id, fix = block_id, candidate
@@ -339,7 +345,7 @@ def build_episodes(sid, tool_uses, errors, rel_path, cwd, scrub):
                 "file": file_rel,
                 "fix_tool": fix["name"] if fix else "",
                 "fix_ts": fix["ts"] if fix else "",
-                "fix_detail": scrub.text(redact(fix["detail"])) if fix else "",
+                "fix_detail": clean(fix["detail"])[:DETAIL_CHARS] if fix else "",
                 "fix_tool_use_id": fix_id or "",
             }
         )

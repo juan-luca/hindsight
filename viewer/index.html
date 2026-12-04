@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hindsight: the black box of this repo, live</title>
+<link rel="icon" href="data:,">
 <meta name="description" content="Every AI coding session that built this repository, as a Relate graph you can replay and query in your browser.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
 <style>
@@ -258,6 +259,7 @@ const TIME_KEY = { Session: 'started_at', Prompt: 'ts', ToolCall: 'ts', Commit: 
 let raw = null, network = null, data = null, db = null;
 const offLabels = new Set();
 let order = [], rank = new Map(), shown = 0, timer = null;
+let quiet = new Set();                          // sessions opened and closed with nothing in them
 let lit = null;                                 // Set of highlighted node ids, or null
 
 // ---------- drawing ----------
@@ -301,6 +303,9 @@ function timeline(g) {
   const sorted = g.nodes.slice().sort((x, y) => (at.get(x.id) ?? 0) - (at.get(y.id) ?? 0) || x.id - y.id);
   order = sorted.map(n => ({ id: n.id, t: at.get(n.id) ?? null, node: n }));
   rank = new Map(order.map((o, i) => [o.id, i]));
+  // A session with no prompt, tool call or episode gets no chapter in the replay.
+  const busy = new Set(g.relationships.filter(r => r.type === 'IN_SESSION').map(r => r.end_node));
+  quiet = new Set(g.nodes.filter(n => n.labels[0] === 'Session' && !busy.has(n.id)).map(n => n.id));
 }
 
 let labels = new Map();
@@ -512,7 +517,8 @@ function beat() {
   // Run through quiet events (tool calls, files) up to the next one worth reading.
   let k = shown, steps = 0;
   const stride = Math.max(3, Math.round(order.length / 160));
-  while (k < order.length && steps < stride && !HOLD[order[k].node.labels[0]]) { k++; steps++; }
+  const worth = o => HOLD[o.node.labels[0]] && !quiet.has(o.id);
+  while (k < order.length && steps < stride && !worth(order[k])) { k++; steps++; }
   let hold = 55;
   if (k < order.length && steps < stride) {
     const o = order[k], label = o.node.labels[0];
@@ -522,8 +528,9 @@ function beat() {
     seek(k, true);
     narrate(o);
     if (label === 'Session') {
-      const n = order.slice(0, k).filter(x => x.node.labels[0] === 'Session').length;
-      const total = raw.nodes.filter(x => x.labels[0] === 'Session').length;
+      const chapter = x => x.labels[0] === 'Session' && !quiet.has(x.id);
+      const n = order.slice(0, k).filter(x => chapter(x.node)).length;
+      const total = raw.nodes.filter(chapter).length;
       $('chapter').firstElementChild.innerHTML = `Session ${n} of ${total}<small>${esc(String(o.node.properties.started_at || '').slice(0, 16).replace('T', ' '))} · ${esc(o.node.properties.model || 'agent')}</small>`;
       $('chapter').classList.add('show');
       setTimeout(() => $('chapter').classList.remove('show'), hold - 200);

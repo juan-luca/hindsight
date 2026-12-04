@@ -560,7 +560,7 @@ def cmd_prdiff(args):
                         % (day(row["ts"]), row["sid"][:8], short(row["text"], 120))
                     )
             else:
-                print("- no recorded prompt (changed outside a recorded session)")
+                print("- no recorded write (changed by a shell command, or outside a recorded session)")
             if cost and cost["tokens"]:
                 print(
                     "- cost: %s output tokens, %s (estimate)"

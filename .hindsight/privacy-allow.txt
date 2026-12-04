@@ -2,3 +2,5 @@
 # One regex per line. Only synthetic values belong here, never a real name.
 # The test fixtures' made-up account "ana" (/Users/ana, C:\Users\ana, /home/ana):
 (?i)(?:users|home)[\\/]+ana\b
+# The tests of text cut mid-path: "ana" cut short ("an") and two other made-up accounts.
+(?i)(?:users|home)(?:\\|[\/])+(?:an|anabel|al)\b

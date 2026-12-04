@@ -104,6 +104,35 @@ class TranscriptTest(unittest.TestCase):
         # Not the unrelated `git status` right after: the call that retried it.
         self.assertEqual(episode["fix_tool_use_id"], "tu4")
 
+    def test_long_texts_are_scrubbed_before_they_are_cut(self):
+        # A path that straddles a cut must not survive half-scrubbed
+        # (`C:/Users/J…`, `/home/al…`): scrub the whole text, then cut it.
+        command = "echo " + "y" * 284 + " " + self.repo + "/missing2"
+        output = "z" * 190 + " " + self.repo + "/x " + "w" * 2000
+        long_transcript = os.path.join(self.repo, "long.jsonl")
+        lines = [
+            {"type": "assistant", "timestamp": "2026-01-01T00:00:01Z", "message": {
+                "id": "m1", "model": "claude-opus-5-5", "usage": {"output_tokens": 1},
+                "content": [{"type": "tool_use", "id": "tu1", "name": "Bash",
+                             "input": {"command": command}}]}},
+            {"type": "user", "timestamp": "2026-01-01T00:00:02Z", "message": {"content": [
+                {"type": "tool_result", "tool_use_id": "tu1", "is_error": True, "content": output}]}},
+            {"type": "assistant", "timestamp": "2026-01-01T00:00:03Z", "message": {
+                "id": "m2", "model": "claude-opus-5-5", "usage": {"output_tokens": 1},
+                "content": [{"type": "tool_use", "id": "tu2", "name": "Bash",
+                             "input": {"command": command}}]}},
+        ]
+        with open(long_transcript, "w", encoding="utf-8") as handle:
+            for line in lines:
+                handle.write(json.dumps(line) + "\n")
+        summary = backfill.summarize("sess-2", [long_transcript], self.repo, self.rel_path, {})
+        [episode] = summary["episodes"]
+        self.assertEqual(episode["fix_tool_use_id"], "tu2")
+        for field in ("text", "fix_detail"):
+            self.assertNotIn(self.repo[:9], episode[field], field)
+        self.assertLessEqual(len(episode["fix_detail"]), 300)
+        self.assertLessEqual(len(episode["text"]), 1500)
+
     def test_no_lookalike_retry_means_open(self):
         uses = {
             "tu1": {"seq": 1, "ts": "t1", "name": "Bash", "file": "", "detail": "ls -la .mcp.json docs"},

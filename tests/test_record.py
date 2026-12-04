@@ -54,6 +54,14 @@ class ScrubberTest(unittest.TestCase):
         )
         self.assertEqual(self.mac.text("~/.claude/projects/-Users-ana-other/x"), "~/.claude/…")
 
+    def test_home_cut_inside_the_account_name(self):
+        # Output cut by someone else (a truncated log, an assertion message).
+        self.assertEqual(self.win.text("found 'C:\\\\Users\\\\an' in it"), "found '~' in it")
+        self.assertEqual(self.win.text("cat C:/Users/a"), "cat ~")
+        self.assertEqual(self.mac.text("cd /Users/an\n…"), "cd ~\n…")
+        # Another account that only starts like it is left alone.
+        self.assertEqual(self.mac.text("/Users/al/x"), "/Users/al/x")
+
 
 class UserNameTest(unittest.TestCase):
     def test_owner_column_and_bare_name_are_scrubbed(self):
@@ -126,6 +134,26 @@ class SlimTest(unittest.TestCase):
         self.assertEqual(data["duration_ms"], 42)
         self.assertEqual(data["command"], "cat ./missing")
         self.assertIn("./missing: No such file", data["error"])
+
+    def test_fields_are_scrubbed_before_they_are_cut(self):
+        # A path or a token across the MAX_FIELD cut must not leave a piece
+        # that no rule recognises any more.
+        cut = record.MAX_FIELD
+        data = record.slim(
+            {
+                "hook_event_name": "PostToolUseFailure",
+                "tool_name": "Bash",
+                "tool_use_id": "toolu_2",
+                # each cut lands inside "/Users/ana" or inside the token
+                "tool_input": {"command": "x" * (cut - 10) + " /Users/ana/other/a.py"},
+                "error": "z" * (cut - 13) + " ghp_" + "a" * 36,
+            },
+            self.scrub,
+        )
+        for key in ("command", "error"):
+            self.assertNotIn("/Users/an", data[key], key)
+            self.assertLessEqual(len(data[key]), cut, key)
+        self.assertNotIn("ghp_a", data["error"])
 
     def test_write_lines_and_relative_path(self):
         data = record.slim(
