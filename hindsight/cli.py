@@ -150,7 +150,7 @@ def cmd_why(args):
             % ("{:,}".format(int(cost["tokens"])), usd(cost["usd"]), cost["sessions"])
         )
     if not rows:
-        print("(no recorded agent session wrote this file — history predates the recorder)")
+        print("(no recorded agent session wrote this file: it predates the recorder, was written by hand, or its session was kept off the record)")
 
 
 # ---------------------------------------------------------------- blame

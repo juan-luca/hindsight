@@ -84,7 +84,8 @@ RETURN e.signature, before.signature, r.score, fix.command
 1. **Cite the evidence**: quote the prompt text, timestamp, session id,
    tool call id and/or commit sha you found — that is the whole point.
 2. **Say when the graph is silent**: if a file has no recorded prompts, say
-   its history predates the recorder instead of inventing a reason. A prompt
+   that it predates the recorder, was written by hand or came from a session
+   kept off the record (`hindsight offrecord`), instead of inventing a reason. A prompt
    reading "(prompt submitted before the recorder was active)" is an honest
    placeholder, not what the human typed.
 3. Costs are **estimates** from `hindsight/pricing.json` — label them as such.
