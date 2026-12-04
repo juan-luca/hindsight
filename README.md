@@ -82,11 +82,20 @@ configure, no API key, no account.
 [`graph/graph.json`](graph/graph.json) (nodes and relationships) and
 [`graph/manifest.json`](graph/manifest.json).
 
-**2. Get the Relate CLI** (one binary, v1.0.1).
+**2. Get the Relate CLI** (one binary, v1.0.1). Pinned on purpose, like the Python
+package (`relate-db==1.0.1`) and the live page (`relate-wasm@1.0.1`): a store opened by
+Relate 1.5 cannot be opened again by 1.0.1 without an offline migration, so every piece
+uses the release this was verified with.
 
 ```bash
-# macOS / Linux
-curl -sSfL https://relatedb.ai/install.sh | bash
+# macOS / Linux: download, verify against the release's SHA256SUMS, put on PATH
+v=v1.0.1; os=$(uname -s | tr '[:upper:]' '[:lower:]')
+case $(uname -m) in x86_64|amd64) arch=amd64 ;; *) arch=arm64 ;; esac
+f=relate-$os-$arch; base=https://github.com/relatedb/relate/releases/download/$v
+mkdir -p ~/.local/bin && cd ~/.local/bin
+curl -sSfLO "$base/$f" && curl -sSfL "$base/SHA256SUMS" | grep "  $f\$" > "$f.sum"
+{ sha256sum -c "$f.sum" || shasum -a 256 -c "$f.sum"; } && mv "$f" relate && chmod +x relate
+cd - >/dev/null; export PATH="$HOME/.local/bin:$PATH"
 ```
 
 ```powershell

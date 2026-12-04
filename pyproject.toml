@@ -9,7 +9,7 @@ description = "The black box your repo ships with: record AI coding sessions int
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-dependencies = ["relate-db>=1.0.1"]
+dependencies = ["relate-db==1.0.1"]  # same release as the CLI and the live page: see README › Setup
 
 [project.scripts]
 hindsight = "hindsight.cli:main"

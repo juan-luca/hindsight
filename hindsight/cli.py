@@ -39,7 +39,7 @@ def open_db(repo, read_only=True):
     try:
         import relate
     except ImportError:
-        sys.exit("relate-db is not installed. Run: pip install relate-db")
+        sys.exit("relate-db is not installed. Run: pip install relate-db==1.0.1")
     store = os.path.join(repo, "graph")
     if not os.path.exists(os.path.join(store, "manifest.json")):
         sys.exit(

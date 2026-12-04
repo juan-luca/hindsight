@@ -19,7 +19,7 @@ from datetime import timedelta
 try:
     import relate
 except ImportError:
-    sys.exit("relate-db is not installed. Run: pip install relate-db")
+    sys.exit("relate-db is not installed. Run: pip install relate-db==1.0.1")
 
 if __package__:
     from . import backfill as backfill_mod
