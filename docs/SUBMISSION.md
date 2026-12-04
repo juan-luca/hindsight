@@ -167,6 +167,6 @@ entry is built to stand on all five.
 - [x] AI-use disclosure (README § AI use, and above).
 - [x] Started inside the contest period (first commit 2026-11-14).
 - [ ] Final `hindsight ingest` + `scrub --check` + commit + push.
-- [ ] GitHub Pages on (`main`, root) and the live page checked on the public URL.
+- [x] GitHub Pages on (`main`, root) and the live page checked on the public URL.
 - [ ] Demo video per `docs/VIDEO.md`, watchable without a login.
 - [ ] Devpost form filled from this file; gallery images uploaded.
