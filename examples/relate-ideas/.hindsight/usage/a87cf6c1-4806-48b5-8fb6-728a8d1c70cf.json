@@ -1,0 +1,77 @@
+{
+ "episodes": [
+  {
+   "file": null,
+   "fix_detail": "",
+   "fix_tool": "",
+   "fix_tool_use_id": "",
+   "fix_ts": "",
+   "id": "a87cf6c1/toolu_01AKJ4bduNpycBRMqYCy1JrH",
+   "status": "open",
+   "text": "Bash cd Category 2>/dev/null; ls; cd ..; ls | head -30; ls Technology | grep -iE \"json|snapshot|codec|directory|store|git|claude|hook|embedded|RelateDB|Cypher|MCP|OpenTel\"; ls Company | head -50 → This Bash command contains multiple operations. The following part requires approval: cd Category ; ls; cd ..; ls",
+   "tool_use_id": "toolu_01AKJ4bduNpycBRMqYCy1JrH",
+   "ts": "2026-11-15T23:22:16.322Z"
+  },
+  {
+   "file": null,
+   "fix_detail": "",
+   "fix_tool": "",
+   "fix_tool_use_id": "",
+   "fix_ts": "",
+   "id": "a87cf6c1/toolu_01LxmzmYSRPNF6LjQatNHMcF",
+   "status": "open",
+   "text": "Bash git config user.email; git add Project/repo-black-box.md README.md && git commit -q -m \"ideas: add Repo Black Box, a committed flight recorder for coding-agent sessions\n\nAgent hooks record sessions into an embedded Relate graph next to the code\n(directory store, JSON snapshot codec, reviewed in PRs) → This Bash command contains multiple operations. The following part requires approval: git config user.email; git add Project/repo-black-box.md README.md && git commit -q -m \"ideas: add Repo Black Box, a committed flight recorder for coding-agent sessions\n\nAgent hooks record sessions into an embedded Relate graph next to the code\n(directory store, JSON snapshot codec, reviewed in PRs). Complements Agent\nTrace Warehouse. Listed under Agent Infrastructure.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\" && git log --stat -1",
+   "tool_use_id": "toolu_01LxmzmYSRPNF6LjQatNHMcF",
+   "ts": "2026-11-15T23:23:08.079Z"
+  },
+  {
+   "file": null,
+   "fix_detail": "",
+   "fix_tool": "",
+   "fix_tool_use_id": "",
+   "fix_ts": "",
+   "id": "a87cf6c1/toolu_01KsfR556tCZqsorTTpJuzQg",
+   "status": "open",
+   "text": "Bash git config user.email → This command requires approval",
+   "tool_use_id": "toolu_01KsfR556tCZqsorTTpJuzQg",
+   "ts": "2026-11-15T23:23:09.528Z"
+  },
+  {
+   "file": null,
+   "fix_detail": "",
+   "fix_tool": "",
+   "fix_tool_use_id": "",
+   "fix_ts": "",
+   "id": "a87cf6c1/toolu_0122qikb8LnfMuGcZBMgxD9q",
+   "status": "open",
+   "text": "PowerShell git config user.email → This PowerShell command contains multiple operations. The following part requires approval: git config user.email",
+   "tool_use_id": "toolu_0122qikb8LnfMuGcZBMgxD9q",
+   "ts": "2026-11-15T23:23:11.526Z"
+  }
+ ],
+ "files": {
+  "Project/repo-black-box.md": {
+   "messages": 1,
+   "tokens_out": 1084,
+   "usd": 0.0138
+  },
+  "README.md": {
+   "messages": 1,
+   "tokens_out": 1084,
+   "usd": 0.0138
+  }
+ },
+ "models": {
+  "claude-sonnet-5-5": {
+   "cache_read": 314761,
+   "cache_write": 25290,
+   "input": 18,
+   "messages": 9,
+   "output": 4452,
+   "usd": 0.1772
+  }
+ },
+ "session_id": "a87cf6c1-4806-48b5-8fb6-728a8d1c70cf",
+ "source": "transcript",
+ "version": 1
+}

@@ -64,6 +64,21 @@ _MAC_TMP = re.compile(r"(?:/private)?/var/folders/[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]
 _CLAUDE_TREE = re.compile(r"~[\\/]+\.claude(?:[\\/]+[^\s\"'`|;,()]+)+")
 _RELAY_TAG = re.compile(r"<cross-session-message\b[^>]*>")
 PRIVATE_FILE = os.path.join(".hindsight", "private.local")
+OFF_RECORD_FILE = os.path.join(".hindsight", "offrecord.local")
+
+
+def off_record(project_dir, session_id):
+    """True when the session is listed in the git-ignored .hindsight/offrecord.local.
+
+    One session id (or a prefix of at least 8 characters) per line. Such a
+    session leaves no events: the owner took it off the record on purpose.
+    """
+    try:
+        with open(os.path.join(project_dir, OFF_RECORD_FILE), encoding="utf-8") as handle:
+            marks = [line.strip() for line in handle]
+    except OSError:
+        return False
+    return any(len(mark) >= 8 and session_id.startswith(mark) for mark in marks)
 
 
 def private_patterns(project_dir):
@@ -377,6 +392,8 @@ def main():
         project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
         out_dir = os.path.join(project_dir, ".hindsight", "events")
         os.makedirs(out_dir, exist_ok=True)
+        if off_record(project_dir, str(event.get("session_id") or "")):
+            sys.exit(0)
         envelope = envelope_for(event, project_dir)
         name = re.sub(r"[^A-Za-z0-9_-]", "_", envelope["session_id"])
         append_line(

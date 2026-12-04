@@ -38,7 +38,7 @@ serve:
 	@[ -d graph/.cypherlite ] || $(RELATE) -d ./graph "RETURN 1" >/dev/null
 	$(RELATE) serve --database ./graph --bolt 7687 --http 7474 --mcp 7475 --read-only=live --auth none
 
-## Static graph viewer at http://localhost:8787/viewer/
+## The live page (Relate-WASM in the browser) at http://localhost:8787/viewer/
 view:
 	@echo "open http://localhost:8787/viewer/"
 	@$(PY) -m http.server 8787

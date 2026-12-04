@@ -219,6 +219,21 @@ class MainTest(unittest.TestCase):
         with open(index, encoding="utf-8") as handle:
             self.assertEqual(handle.read(), transcript)
 
+    def test_off_the_record_session_leaves_no_events(self):
+        os.makedirs(os.path.join(self.project, ".hindsight"))
+        with open(os.path.join(self.project, ".hindsight", "offrecord.local"), "w") as handle:
+            handle.write("abcdef12\nshort\n")
+        for sid in ("abcdef12-3456", "short-session", "other-session"):
+            result = run_recorder(
+                self.project,
+                {"hook_event_name": "UserPromptSubmit", "session_id": sid,
+                 "cwd": self.project, "prompt": "hello"},
+            )
+            self.assertEqual(result.returncode, 0)
+        recorded = sorted(os.listdir(os.path.join(self.project, ".hindsight", "events")))
+        # a mark shorter than 8 characters is ignored: it could match by accident
+        self.assertEqual(recorded, ["other-session.jsonl", "short-session.jsonl"])
+
     def test_fail_open_on_garbage(self):
         env = dict(os.environ, CLAUDE_PROJECT_DIR=self.project)
         result = subprocess.run(

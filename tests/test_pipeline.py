@@ -374,6 +374,46 @@ class IngestTest(unittest.TestCase):
         self.assertIn("⇒ committed %s" % self.sha[:7], text)
         self.assertIn("+1/-0", text)
 
+    def cli(self, *argv):
+        out = io.StringIO()
+        cwd = os.getcwd()
+        os.chdir(self.repo)
+        try:
+            from contextlib import redirect_stdout
+
+            with redirect_stdout(out):
+                cli.main(list(argv))
+        finally:
+            os.chdir(cwd)
+        return out.getvalue()
+
+    def test_search_finds_the_conversation_and_what_came_out_of_it(self):
+        ingest.run(self.repo, quiet=True)
+        text = self.cli("search", "commit")
+        self.assertIn('"write a.py and commit it"', text)
+        self.assertIn("↳ wrote a.py", text)
+        self.assertIn("⇒ committed %s" % self.sha[:7], text)
+        self.assertIn("no recorded conversation", self.cli("search", "kubernetes"))
+
+    def test_link_walks_the_shortest_path(self):
+        ingest.run(self.repo, quiet=True)
+        text = self.cli("link", "a.py", self.sha[:7])
+        self.assertIn("(1 hops)", text)
+        self.assertIn("file     a.py", text)
+        self.assertIn("commit   %s" % self.sha[:7], text)
+
+    def test_schema_travels_in_the_snapshot_and_keys_stay_unique(self):
+        ingest.run(self.repo, quiet=True)
+        ingest.run(self.repo, quiet=True)
+        with open(os.path.join(self.repo, "graph", "graph.json"), encoding="utf-8") as handle:
+            snapshot = json.load(handle)
+        kinds = {index["name"]: index["type"] for index in snapshot["indexes"]}
+        self.assertEqual(kinds.get("prompt_text"), "FULLTEXT")
+        self.assertEqual(kinds.get("episode_embedding"), "VECTOR")
+        self.assertEqual(len(snapshot["constraints"]), len(ingest.UNIQUE_KEYS))
+        with self.assertRaises(Exception):
+            self.query("CREATE (:File {path: 'a.py'})")
+
 
 @unittest.skipUnless(HAVE_RELATE, "needs relate-db")
 class InitTest(unittest.TestCase):
@@ -400,7 +440,9 @@ class InitTest(unittest.TestCase):
             self.assertEqual(flat.count("hook.sh\\\" record"), len(cli.HOOK_EVENTS))
             self.assertEqual(flat.count("hook.sh\\\" digest"), 1)
             with open(os.path.join(target, ".mcp.json")) as handle:
-                self.assertEqual(json.load(handle)["mcpServers"]["hindsight"]["args"], [".hindsight/hook.sh", "mcp"])
+                server = json.load(handle)["mcpServers"]["hindsight"]
+            self.assertEqual(server["command"], "git")
+            self.assertIn("alias.hindsight-mcp=!sh .hindsight/hook.sh mcp", server["args"])
             self.assertTrue(os.path.isfile(os.path.join(target, ".hindsight", "hook.sh")))
             with open(os.path.join(target, ".gitattributes")) as handle:
                 self.assertEqual(handle.read().count("eol=lf"), 1)

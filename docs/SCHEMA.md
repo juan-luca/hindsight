@@ -49,6 +49,17 @@ Derived artifacts (`graph/`, `.hindsight/`, `.venv/`) never become `File` nodes.
   ([`hindsight/embed.py`](../hindsight/embed.py)). Vectors are deterministic
   feature-hashed trigrams — no model, no API key, identical on every clone — and the
   embedder is pluggable via `HINDSIGHT_EMBEDDER=module:function` + `HINDSIGHT_EMBED_DIM`.
+- `prompt_text`: `CREATE FULLTEXT INDEX` over `Prompt.text` and `Prompt.answer`, queried
+  with `db.index.fulltext.queryNodes` by `hindsight search` and `queries/90`.
+
+## Constraints
+
+One uniqueness constraint per node key (`session_id_unique`, `prompt_id_unique`,
+`toolcall_id_unique`, `file_path_unique`, `commit_sha_unique`, `model_id_unique`,
+`episode_id_unique`). The ingester replays the whole recording with `MERGE` on every
+run; the constraints make "a replay never duplicates anything" a property of the store,
+not of the ingester. Indexes and constraints are written to `graph.json`, so they
+travel with the clone.
 
 ## The causal chain
 

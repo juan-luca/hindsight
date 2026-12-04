@@ -260,7 +260,7 @@ def cmd_recall(args):
                 "WITH node AS e, score WHERE score >= $floor "
                 "OPTIONAL MATCH (e)-[:IN_SESSION]->(s:Session) "
                 "OPTIONAL MATCH (e)-[:ABOUT]->(f:File) "
-                "RETURN e.text AS text, e.status AS status, e.ts AS ts, "
+                "RETURN e.id AS id, e.text AS text, e.status AS status, e.ts AS ts, "
                 "score, s.id AS sid, f.path AS path, "
                 "e.fix_tool AS fix_tool, e.fix_ts AS fix_ts, "
                 "e.fix_detail AS fix_detail "
@@ -268,6 +268,24 @@ def cmd_recall(args):
                 {"k": args.k, "v": embed(error_signature(args.text)), "floor": args.floor},
             )
         )
+        # What the agent did between the failure and the call that fixed it:
+        # the fix is often an earlier step, not the retry that finally passed.
+        for row in rows:
+            row = rows[rows.index(row)] = dict(row)
+            row["steps"] = []
+            if row["fix_tool"]:
+                found = list(
+                    db.execute(
+                        "MATCH (e:Episode {id: $id})-[:RAISED_BY]->(a:ToolCall), "
+                        "(e)-[:FIXED_BY]->(b:ToolCall) "
+                        "MATCH p = (a)-[:NEXT*1..12]->(b) "
+                        "RETURN [n IN nodes(p) | [n.tool, n.ok, n.command, n.file]] AS steps "
+                        "ORDER BY length(p) LIMIT 1",
+                        {"id": row["id"]},
+                    )
+                )
+                if found:
+                    row["steps"] = list(found[0]["steps"])[1:]
     finally:
         db.close()
     if not rows:
@@ -289,7 +307,110 @@ def cmd_recall(args):
                     ": %s" % short(detail, 90) if detail else "",
                 )
             )
+            if len(row["steps"]) > 1:
+                print("      what it took to get there:")
+                for tool, ok, command, path in row["steps"]:
+                    mark = " " if str(ok) == "True" else "x"
+                    print("       %s %s %s" % (mark, tool, short(command or path or "", 150)))
         print()
+
+
+def cmd_search(args):
+    """Full-text search over the recorded conversations."""
+    repo = ingest_mod.find_repo()
+    db = open_db(repo)
+    try:
+        rows = list(
+            db.execute(
+                "CALL db.index.fulltext.queryNodes('prompt_text', $q) "
+                "YIELD node AS p, score "
+                "MATCH (p)-[:IN_SESSION]->(s:Session) "
+                "OPTIONAL MATCH (p)-[:TRIGGERED]->(t:ToolCall)-[:WROTE]->(f:File) "
+                "OPTIONAL MATCH (p)-[:TRIGGERED]->(:ToolCall)-[:COMMITTED]->(c:Commit) "
+                "RETURN p.text AS text, p.ts AS ts, s.id AS sid, score, "
+                "collect(DISTINCT f.path) AS files, "
+                "collect(DISTINCT substring(c.sha, 0, 7)) AS commits "
+                "ORDER BY score DESC LIMIT $k",
+                {"q": args.text, "k": args.k},
+            )
+        )
+    finally:
+        db.close()
+    if not rows:
+        print('no recorded conversation mentions "%s"' % short(args.text, 60))
+        return
+    print('conversations about "%s"\n' % short(args.text, 60))
+    for row in rows:
+        print('%.2f  %s · session %s asked:' % (row["score"], day(row["ts"]), (row["sid"] or "")[:8]))
+        print('      "%s"' % short(row["text"], 100))
+        if row["files"]:
+            more = "" if len(row["files"]) <= 4 else " (+%d more)" % (len(row["files"]) - 4)
+            print("      ↳ wrote %s%s" % (", ".join(sorted(row["files"])[:4]), more))
+        if row["commits"]:
+            print("      ⇒ committed %s" % ", ".join(row["commits"]))
+        print()
+
+
+def _thing(db, repo, name):
+    """Resolve a path or a commit sha (prefix) to (label, key, value)."""
+    path = norm_target(repo, name)
+    if list(db.execute("MATCH (f:File {path: $p}) RETURN f.path LIMIT 1", {"p": path})):
+        return "File", "path", path
+    shas = [row["sha"] for row in db.execute(
+        "MATCH (c:Commit) WHERE c.sha STARTS WITH $s RETURN c.sha AS sha LIMIT 2", {"s": name})]
+    if len(shas) == 1:
+        return "Commit", "sha", shas[0]
+    sys.exit("%s is not a recorded file or an unambiguous commit sha" % name)
+
+
+def _step(node):
+    labels = list(node.labels) if hasattr(node, "labels") else list(node.get("labels", []))
+    props = dict(node) if not isinstance(node, dict) else node.get("properties", node)
+    label = labels[0] if labels else "?"
+    if label == "File":
+        return "file     %s" % props.get("path")
+    if label == "Commit":
+        return "commit   %s %s" % (str(props.get("sha"))[:7], short(props.get("message"), 70))
+    if label == "Prompt":
+        return 'prompt   "%s"' % short(props.get("text"), 80)
+    if label == "ToolCall":
+        what = props.get("file") or props.get("description") or props.get("command") or ""
+        return "call     %s %s" % (props.get("tool"), short(what, 70))
+    if label == "Session":
+        return "session  %s (%s)" % (str(props.get("id"))[:8], day(props.get("started_at")))
+    if label == "Episode":
+        return "error    %s" % short(props.get("signature"), 80)
+    return "%-8s %s" % (label.lower(), props.get("id", ""))
+
+
+def cmd_link(args):
+    """Shortest path between two files or commits through the recorded history."""
+    repo = ingest_mod.find_repo()
+    db = open_db(repo)
+    try:
+        a = _thing(db, repo, args.a)
+        b = _thing(db, repo, args.b)
+        rows = list(
+            db.execute(
+                "MATCH (a:%s {%s: $a}), (b:%s {%s: $b}) "
+                "MATCH p = shortestPath((a)-[:WROTE|TRIGGERED|COMMITTED|CHANGED|IN_SESSION|FIXED_BY|RAISED_BY|ABOUT*..8]-(b)) "
+                "RETURN nodes(p) AS steps, [r IN relationships(p) | type(r)] AS edges"
+                % (a[0], a[1], b[0], b[1]),
+                {"a": a[2], "b": b[2]},
+            )
+        )
+        steps = [_step(node) for node in rows[0]["steps"]] if rows else []
+        edges = list(rows[0]["edges"]) if rows else []
+    finally:
+        db.close()
+    if not steps:
+        print("no recorded path between %s and %s" % (args.a, args.b))
+        return
+    print("how are %s and %s connected? (%d hops)\n" % (args.a, args.b, len(edges)))
+    for index, step in enumerate(steps):
+        print("  " + step)
+        if index < len(edges):
+            print("     │ %s" % edges[index])
 
 
 # ---------------------------------------------------------------- digest
@@ -326,6 +447,13 @@ def cmd_digest(args):
             db.execute(
                 "MATCH (e:Episode {status: 'open'}) "
                 "RETURN e.text AS text ORDER BY e.ts DESC LIMIT 2"
+            )
+        )
+        solved = list(
+            db.execute(
+                "MATCH (e:Episode {status: 'fixed'}) "
+                "RETURN e.signature AS signature, e.fix_detail AS fix "
+                "ORDER BY e.ts DESC LIMIT 3"
             )
         )
         total = db.execute(
@@ -371,9 +499,16 @@ def cmd_digest(args):
         )
     for ep in open_eps:
         lines.append('- unresolved error: "%s"' % short(ep["text"], 90))
+    for ep in solved:
+        lines.append(
+            '- solved before: "%s"%s'
+            % (short(ep["signature"], 70), " → %s" % short(ep["fix"], 90) if ep["fix"] else "")
+        )
     lines.append(
         "Query it: `hindsight why <file>` · `hindsight blame` · "
-        "`hindsight recall \"<error>\"` — or Cypher via `relate query -d ./graph`."
+        "`hindsight recall \"<error>\"` (what fixed it last time) · "
+        "`hindsight search \"<words>\"` (what was asked and decided in past sessions) "
+        "— or Cypher via `relate query -d ./graph`."
     )
     print("\n".join(lines))
 
@@ -447,6 +582,20 @@ HOOK_EVENTS = (
     "SessionEnd",
 )
 LAUNCHER = 'sh "$CLAUDE_PROJECT_DIR/.hindsight/hook.sh" %s'
+
+
+def mcp_server(launcher):
+    """The MCP server entry for `.mcp.json`.
+
+    Claude Code spawns MCP servers directly, not through a shell, and on
+    Windows `sh` is only on PATH inside Git Bash. `git` is on PATH wherever
+    Claude Code runs, and it runs a `!` alias with its own bundled sh from the
+    top of the repository, so the same entry works on macOS, Linux and Windows.
+    """
+    return {
+        "command": "git",
+        "args": ["-c", "alias.hindsight-mcp=!sh %s mcp" % launcher, "hindsight-mcp"],
+    }
 GITIGNORE_RULES = (
     ".hindsight/tmp/",
     ".hindsight/*.local",
@@ -523,10 +672,7 @@ def cmd_init(args):
 
     mcp_path = os.path.join(target, ".mcp.json")
     mcp = _read_json(mcp_path)
-    mcp.setdefault("mcpServers", {})["hindsight"] = {
-        "command": "sh",
-        "args": [".hindsight/hook.sh", "mcp"],
-    }
+    mcp.setdefault("mcpServers", {})["hindsight"] = mcp_server(".hindsight/hook.sh")
     _write_json(mcp_path, mcp)
 
     # A CRLF checkout (Windows, core.autocrlf=true) would break the launcher.
@@ -589,6 +735,33 @@ def cmd_scrub(args):
         raise SystemExit(1)
 
 
+def cmd_offrecord(args):
+    """Take a session off the record: stop recording it and drop what it left."""
+    repo = ingest_mod.find_repo()
+    mark = args.session.strip()
+    if len(mark) < 8:
+        sys.exit("give at least the first 8 characters of the session id")
+    path = os.path.join(repo, ".hindsight", "offrecord.local")
+    known = []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as handle:
+            known = [line.strip() for line in handle if line.strip()]
+    if mark not in known:
+        with open(path, "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(mark + "\n")
+    removed = []
+    for folder, ext in (("events", ".jsonl"), ("usage", ".json")):
+        for name in sorted(os.listdir(os.path.join(repo, ".hindsight", folder))
+                           if os.path.isdir(os.path.join(repo, ".hindsight", folder)) else []):
+            if name.startswith(mark) and name.endswith(ext):
+                os.remove(os.path.join(repo, ".hindsight", folder, name))
+                removed.append("%s/%s" % (folder, name))
+    print("session %s is off the record (.hindsight/offrecord.local, git-ignored)" % mark)
+    for name in removed:
+        print("  removed .hindsight/%s" % name)
+    print("run `hindsight ingest` to drop it from graph/ if it was already ingested")
+
+
 def cmd_serve(args):
     repo = ingest_mod.find_repo()
     store = os.path.join(repo, "graph")
@@ -638,6 +811,16 @@ def main(argv=None):
     p.add_argument("--floor", type=float, default=0.55)
     p.set_defaults(func=cmd_recall)
 
+    p = sub.add_parser("search", help="full-text search over the recorded conversations")
+    p.add_argument("text")
+    p.add_argument("-k", type=int, default=5)
+    p.set_defaults(func=cmd_search)
+
+    p = sub.add_parser("link", help="shortest path between two files or commits")
+    p.add_argument("a")
+    p.add_argument("b")
+    p.set_defaults(func=cmd_link)
+
     p = sub.add_parser("digest", help="short memory digest of recorded sessions")
     p.add_argument("--hook", action="store_true", help="fail-open mode for SessionStart hooks")
     p.set_defaults(func=cmd_digest)
@@ -656,6 +839,10 @@ def main(argv=None):
     p = sub.add_parser("scrub", help="privacy pass over .hindsight/ (rewrite, or --check to audit)")
     p.add_argument("--check", action="store_true", help="change nothing; exit 1 on findings")
     p.set_defaults(func=cmd_scrub)
+
+    p = sub.add_parser("offrecord", help="stop recording a session and drop its events")
+    p.add_argument("session", help="session id, or its first 8+ characters")
+    p.set_defaults(func=cmd_offrecord)
 
     p = sub.add_parser("serve", help="bolt + http + mcp on graph/")
     p.add_argument("--bolt", type=int, default=7687)

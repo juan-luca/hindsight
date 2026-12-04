@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hindsight Viewer</title>
+<title>Hindsight: the black box of this repo, live</title>
+<meta name="description" content="Every AI coding session that built this repository, as a Relate graph you can replay and query in your browser.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
 <style>
   :root {
     --bg: #0d1117; --panel: #161b22; --border: #30363d; --text: #e6edf3;
-    --muted: #8b949e; --accent: #58a6ff;
+    --muted: #8b949e; --accent: #58a6ff; --good: #3fb950; --warn: #d29922;
     --c-session: #d29922; --c-prompt: #58a6ff; --c-tool: #8b949e;
     --c-file: #3fb950; --c-commit: #f85149; --c-episode: #bc8cff;
     --c-model: #39c5cf;
@@ -16,214 +17,771 @@
   @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
       --bg: #f6f8fa; --panel: #ffffff; --border: #d0d7de; --text: #1f2328;
-      --muted: #656d76; --accent: #0969da;
+      --muted: #656d76; --accent: #0969da; --good: #1a7f37; --warn: #9a6700;
     }
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    display: flex; flex-direction: column; height: 100vh;
+    display: flex; flex-direction: column;
   }
+  a { color: var(--accent); }
   header {
     padding: 10px 16px; border-bottom: 1px solid var(--border);
-    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+    display: flex; gap: 6px 16px; align-items: baseline; flex-wrap: wrap;
   }
-  header h1 { font-size: 15px; margin: 0; font-weight: 600; }
-  header h1 span { color: var(--muted); font-weight: 400; }
-  #legend { display: flex; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 700; }
+  header .tag { color: var(--muted); font-size: 13px; }
+  #engine {
+    margin-left: auto; font-size: 12px; padding: 2px 10px; border-radius: 12px;
+    border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+  }
+  #engine.up { color: var(--good); border-color: var(--good); }
+  #engine.down { color: var(--warn); border-color: var(--warn); }
+  #bar {
+    padding: 8px 16px; border-bottom: 1px solid var(--border);
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  #facts { color: var(--muted); font-size: 12px; margin-right: 6px; }
+  #facts b { color: var(--text); }
   .chip {
     display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
     padding: 2px 8px; border: 1px solid var(--border); border-radius: 12px;
-    font-size: 12px; user-select: none;
+    font-size: 12px; user-select: none; background: none; color: inherit;
+    font-family: inherit;
   }
   .chip.off { opacity: 0.35; }
   .dot { width: 9px; height: 9px; border-radius: 50%; }
-  #search {
-    background: var(--panel); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 4px 10px; min-width: 200px; font: inherit;
+  #main { flex: 1; display: flex; min-height: 0; position: relative; }
+  #stage { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+  #net { flex: 1; min-height: 0; }
+  #replay {
+    border-top: 1px solid var(--border); padding: 8px 14px; display: flex;
+    gap: 10px; align-items: center; background: var(--panel);
   }
-  #main { flex: 1; display: flex; min-height: 0; }
-  #net { flex: 1; min-width: 0; }
+  #play {
+    background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+    padding: 5px 12px; font: inherit; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  #scrub { flex: 1; min-width: 60px; accent-color: var(--accent); }
+  #clock { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  #ticker {
+    position: absolute; left: 14px; right: 14px; bottom: 58px; pointer-events: none;
+    font-size: 13px; padding: 6px 10px; border-radius: 6px;
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    border: 1px solid var(--border); display: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #ticker.show { display: block; }
+  #ticker b { color: var(--accent); }
+  #ticker.big {
+    white-space: normal; font-size: 17px; line-height: 1.35; padding: 12px 16px;
+    border-color: var(--accent); box-shadow: 0 6px 30px rgba(0, 0, 0, 0.45);
+  }
+  #ticker.big b { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 2px; }
+  #ticker.secret { border-color: var(--c-commit); }
+  #ticker.secret b { color: var(--c-commit); }
+  #ticker mark { background: var(--c-commit); color: #fff; padding: 0 4px; border-radius: 3px; }
+  #hud {
+    position: absolute; left: 14px; top: 12px; pointer-events: none; display: none;
+    gap: 14px; padding: 8px 12px; border-radius: 8px; font-size: 12px; color: var(--muted);
+    background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--border);
+  }
+  #hud.show { display: flex; flex-wrap: wrap; }
+  #hud b { display: block; color: var(--text); font-size: 18px; font-variant-numeric: tabular-nums; }
+  #hud .money b { color: var(--good); }
+  #hud .bad b { color: var(--c-commit); }
+  #chapter {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    pointer-events: none; text-align: center;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+  }
+  #chapter.show { display: flex; }
+  #chapter div { font-size: 30px; font-weight: 700; }
+  #chapter small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 6px; }
+  #repo { color: var(--accent); }
   #side {
-    width: 320px; max-width: 45vw; border-left: 1px solid var(--border);
-    background: var(--panel); padding: 14px; overflow-y: auto; font-size: 13px;
+    width: 440px; max-width: 46vw; border-left: 1px solid var(--border);
+    background: var(--panel); display: flex; flex-direction: column; min-height: 0;
   }
-  #side h2 { font-size: 12px; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
-  #side .kv { margin: 6px 0; word-break: break-word; }
-  #side .kv b { color: var(--accent); }
+  #tabs { display: flex; border-bottom: 1px solid var(--border); }
+  #tabs button {
+    flex: 1; background: none; border: 0; border-bottom: 2px solid transparent;
+    color: var(--muted); padding: 9px 4px; font: inherit; cursor: pointer;
+  }
+  #tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+  .pane { display: none; padding: 12px 14px; overflow-y: auto; flex: 1; min-height: 0; font-size: 13px; }
+  .pane.on { display: block; }
+  #questions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .q {
+    text-align: left; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+    font: inherit; font-size: 12.5px; line-height: 1.3; cursor: pointer;
+  }
+  .q:hover { border-color: var(--accent); }
+  .q.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
+  .hint { color: var(--text); margin: 0 0 8px; }
+  details.cy { margin: 8px 0; }
+  details.cy summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+  select, textarea, input[type=search] {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font: inherit;
+  }
+  textarea { min-height: 150px; resize: vertical; font-size: 12px; }
+  pre.cy {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 10px; font-size: 11.5px; overflow-x: auto; margin: 6px 0 0; white-space: pre-wrap;
+  }
+  .meta { color: var(--muted); font-size: 12px; margin: 6px 0; }
+  .meta b { color: var(--good); }
+  .err { color: #f85149; white-space: pre-wrap; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 400; white-space: nowrap; position: sticky; top: 0; background: var(--panel); }
+  td { word-break: break-word; min-width: 70px; }
+  tr:last-child td { border-bottom: 0; }
+  .btn {
+    background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+    padding: 5px 12px; font: inherit; cursor: pointer; margin: 8px 6px 0 0;
+  }
+  .btn.ghost { background: none; color: var(--accent); border: 1px solid var(--border); }
+  .kv { margin: 5px 0; word-break: break-word; }
+  .kv b { color: var(--accent); font-weight: 400; }
   #drop {
     position: absolute; inset: 0; display: none; align-items: center;
-    justify-content: center; text-align: center; padding: 24px;
+    justify-content: center; text-align: center; padding: 24px; background: var(--bg);
   }
   #drop.show { display: flex; }
-  #drop .box {
-    border: 2px dashed var(--border); border-radius: 12px; padding: 40px;
-    color: var(--muted); max-width: 520px;
-  }
-  #drop input { margin-top: 12px; }
-  @media (max-width: 720px) {
-    #side { display: none; }
-    header { padding: 10px; }
+  #drop .box { border: 2px dashed var(--border); border-radius: 12px; padding: 40px; color: var(--muted); max-width: 520px; }
+  @media (max-width: 820px) {
+    html, body { height: auto; overflow-x: hidden; }
+    #main { flex-direction: column; }
+    #stage { height: 46vh; flex: none; }
+    #engine { white-space: normal; }
+    #clock .at { display: none; }
+    #play span { display: none; }
+    #ticker.big { font-size: 14px; }
+    #chapter div { font-size: 22px; }
+    #side { width: auto; max-width: none; border-left: 0; border-top: 1px solid var(--border); }
+    .pane { overflow: visible; }
+    #engine { margin-left: 0; }
+    header, #bar { padding-left: 16px; padding-right: 16px; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1>hindsight <span>· the repo's flight recorder, drawn</span></h1>
-  <div id="legend"></div>
-  <input id="search" placeholder="filter: path, prompt, sha…">
-  <span class="chip" id="fit" title="fit graph">⊡ fit</span>
-  <span class="chip" id="phys" title="toggle physics">physics</span>
+  <h1>hindsight</h1>
+  <span class="tag">the black box <span id="repo">this repo</span> ships with: <i>git blame</i> tells you who, this tells you why</span>
+  <span id="engine">starting Relate…</span>
 </header>
-<div id="main" style="position:relative">
-  <div id="net"></div>
-  <aside id="side"><h2>details</h2><div id="detail" class="kv" style="color:var(--muted)">
-    click a node — hover shows the full value. Sessions are amber, prompts blue,
-    files green, commits red, episodes purple, models cyan.</div></aside>
+<div id="bar">
+  <span id="facts"></span>
+  <span id="legend"></span>
+  <button class="chip" id="fit" title="fit the graph to the window">fit</button>
+  <button class="chip off" id="clear" title="clear the highlight">clear highlight</button>
+  <button class="chip" id="other" title="open the black box of another public GitHub repository that has Hindsight">open another repo</button>
+  <a class="chip" id="source" href="https://github.com/juan-luca/hindsight" title="source, README and the committed store">GitHub</a>
+</div>
+<div id="main">
+  <div id="stage">
+    <div id="net"></div>
+    <div id="hud">
+      <span class="money"><b id="hud-usd">$0.00</b>spent</span>
+      <span><b id="hud-prompts">0</b>prompts</span>
+      <span><b id="hud-calls">0</b>tool calls</span>
+      <span><b id="hud-commits">0</b>commits</span>
+      <span class="bad"><b id="hud-errors">0</b>errors open</span>
+      <span><b id="hud-fixed">0</b>fixed</span>
+    </div>
+    <div id="chapter"><div></div></div>
+    <div id="ticker"></div>
+    <div id="replay">
+      <button id="play" title="replay how this repository was built, event by event">▶ replay<span> the build</span></button>
+      <input id="scrub" type="range" min="0" max="1" value="1" aria-label="position in the recorded history">
+      <span id="clock"></span>
+    </div>
+  </div>
+  <aside id="side">
+    <div id="tabs">
+      <button data-tab="ask" class="on">ask the repo</button>
+      <button data-tab="cypher">your Cypher</button>
+      <button data-tab="node">node</button>
+    </div>
+    <div class="pane on" id="pane-ask">
+      <div id="questions"></div>
+      <div id="answer"></div>
+    </div>
+    <div class="pane" id="pane-cypher">
+      <div class="meta">This is a private in-memory copy of the committed store, running in this tab.
+        Write anything, including updates: a reload restores it.</div>
+      <textarea id="editor" spellcheck="false">MATCH path = (p:Prompt)-[:TRIGGERED]->(t:ToolCall)-[:COMMITTED]->(c:Commit)
+RETURN p, t, c LIMIT 25</textarea>
+      <button class="btn" id="runq">run (Ctrl+Enter)</button>
+      <div id="result"></div>
+    </div>
+    <div class="pane" id="pane-node">
+      <div id="detail" class="meta">Click a node. Sessions are amber, prompts blue, files green,
+        commits red, error episodes purple, models cyan.</div>
+    </div>
+  </aside>
   <div id="drop"><div class="box">
-    could not fetch <code>graph/graph.json</code> (file:// blocks fetch).<br><br>
+    could not fetch <code>graph/graph.json</code> (a page opened from disk cannot fetch).<br><br>
     serve the repo root instead: <code>make view</code><br>
-    or drop / pick the snapshot here:<br>
+    or pick the snapshot here:<br><br>
     <input type="file" id="pick" accept=".json">
   </div></div>
 </div>
-<script>
-const STYLE = {
-  Session: { color: css('--c-session'), shape: 'hexagon', size: 26 },
-  Prompt:  { color: css('--c-prompt'),  shape: 'dot', size: 16 },
-  ToolCall:{ color: css('--c-tool'),    shape: 'dot', size: 7 },
-  File:    { color: css('--c-file'),    shape: 'square', size: 12 },
-  Commit:  { color: css('--c-commit'),  shape: 'diamond', size: 16 },
-  Episode: { color: css('--c-episode'), shape: 'star', size: 16 },
-  Model:   { color: css('--c-model'),   shape: 'triangle', size: 18 },
-};
-const HIDDEN_EDGES = new Set(['NEXT']); // sequence edges clutter the layout
-let raw = null, network = null, data = null, offLabels = new Set();
+<script type="module">
+import { RELATE_WASM, loadGraph, run, QUESTIONS } from './relate-load.js';
 
-function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const STYLE = {
+  Session:  { color: css('--c-session'), shape: 'hexagon', size: 26, font: 24 },
+  Prompt:   { color: css('--c-prompt'),  shape: 'dot', size: 16, font: 16 },
+  ToolCall: { color: css('--c-tool'),    shape: 'dot', size: 7, font: 10 },
+  File:     { color: css('--c-file'),    shape: 'square', size: 12, font: 14 },
+  Commit:   { color: css('--c-commit'),  shape: 'diamond', size: 16, font: 18 },
+  Episode:  { color: css('--c-episode'), shape: 'star', size: 16, font: 12 },
+  Model:    { color: css('--c-model'),   shape: 'triangle', size: 18, font: 18 },
+};
+const HIDDEN_EDGES = new Set(['NEXT']);        // sequence edges clutter the layout
+const TIME_KEY = { Session: 'started_at', Prompt: 'ts', ToolCall: 'ts', Commit: 'ts', Episode: 'ts' };
+
+let raw = null, network = null, data = null, db = null;
+const offLabels = new Set();
+let order = [], rank = new Map(), shown = 0, timer = null;
+let lit = null;                                 // Set of highlighted node ids, or null
+
+// ---------- drawing ----------
 
 function caption(n) {
   const p = n.properties || {};
   switch (n.labels[0]) {
-    case 'Session': return 'session ' + String(p.id || '').slice(0, 8);
-    case 'Prompt':  return '“' + String(p.text || '').slice(0, 40) + '…”';
-    case 'ToolCall':return p.tool || 'tool';
-    case 'File':    return String(p.path || '').split('/').pop();
-    case 'Commit':  return String(p.sha || '').slice(0, 7);
-    case 'Episode': return (p.status === 'open' ? '⚠ ' : '✔ ') + 'episode';
-    case 'Model':   return String(p.id || 'model').replace(/^claude-/, '');
-    default:        return n.labels[0];
+    case 'Session':  return 'session ' + String(p.id || '').slice(0, 8);
+    case 'Prompt':   return '“' + String(p.text || '').slice(0, 40) + '…”';
+    case 'ToolCall': return p.tool || 'tool';
+    case 'File':     return String(p.path || '').split('/').pop();
+    case 'Commit':   return String(p.sha || '').slice(0, 7);
+    case 'Episode':  return (p.status === 'open' ? 'open error' : 'fixed error');
+    case 'Model':    return String(p.id || 'model').replace(/^claude-/, '');
+    default:         return n.labels[0];
   }
 }
 
 function tooltip(n) {
   const p = n.properties || {};
-  const keys = Object.keys(p).filter(k => k !== 'embedding').slice(0, 6);
-  return n.labels[0] + '\n' +
-    keys.map(k => k + ': ' + String(p[k]).slice(0, 120)).join('\n');
+  return n.labels[0] + '\n' + Object.keys(p).filter(k => k !== 'embedding').slice(0, 6)
+    .map(k => k + ': ' + String(p[k]).slice(0, 120)).join('\n');
+}
+
+const when = s => { const t = Date.parse(String(s || '').replace(/([+-]\d\d)(\d\d)$/, '$1:$2')); return isNaN(t) ? null : t; };
+
+function timeline(g) {
+  const at = new Map();
+  for (const n of g.nodes) {
+    const key = TIME_KEY[n.labels[0]];
+    const t = key ? when(n.properties[key]) : null;
+    if (t !== null) at.set(n.id, t);
+  }
+  // Files and models have no timestamp: they appear with their first neighbour.
+  for (const r of g.relationships) {
+    for (const [a, b] of [[r.start_node, r.end_node], [r.end_node, r.start_node]]) {
+      if (TIME_KEY[labelOf(a)] || !at.has(b)) continue;
+      if (!at.has(a) || at.get(b) < at.get(a)) at.set(a, at.get(b));
+    }
+  }
+  const sorted = g.nodes.slice().sort((x, y) => (at.get(x.id) ?? 0) - (at.get(y.id) ?? 0) || x.id - y.id);
+  order = sorted.map(n => ({ id: n.id, t: at.get(n.id) ?? null, node: n }));
+  rank = new Map(order.map((o, i) => [o.id, i]));
+}
+
+let labels = new Map();
+const labelOf = id => labels.get(id);
+
+function visible(id) {
+  if (rank.get(id) >= shown) return false;
+  if (lit && lit.has(id)) return true;
+  return !offLabels.has(labelOf(id));
+}
+
+// A lit node keeps a readable caption at any zoom: about 13 px on screen.
+const litFont = () => Math.round(Math.min(60, Math.max(14, 13 / (network ? network.getScale() : 1))));
+
+function relabel() {
+  if (lit) data.nodes.update([...lit].map(id => ({ id, font: { color: css('--text'), size: litFont() } })));
+}
+
+function refresh(ids) {
+  const list = ids || order.map(o => o.id);
+  data.nodes.update(list.map(id => {
+    const on = lit && lit.has(id);
+    const st = STYLE[labelOf(id)] || { size: 10, font: 11 };
+    return { id, hidden: !visible(id), opacity: !lit || on ? 1 : 0.1,
+             size: on ? Math.max(18, st.size * 1.6) : st.size, borderWidth: on ? 3 : 1,
+             font: { color: css('--text'), size: on ? litFont() : st.font } };
+  }));
+  if (ids) return;
+  data.edges.update(data.edges.get().map(e => {
+    const on = lit && lit.has(e.from) && lit.has(e.to);
+    return { id: e.id, width: on ? 2.5 : 1, color: { color: on ? css('--accent') : css('--border'), opacity: !lit || on ? 1 : 0.15 },
+             font: { color: css('--muted'), size: on ? 11 : 9, strokeWidth: 0 } };
+  }));
 }
 
 function build(g) {
   raw = g;
-  if (g.nodes.length > 300) offLabels.add('ToolCall'); // keep big graphs legible
-  const nodes = [], edges = [];
-  for (const n of g.nodes) {
-    const label = n.labels[0];
-    const st = STYLE[label] || { color: css('--muted'), shape: 'dot', size: 10 };
-    nodes.push({
-      id: n.id, label: caption(n), labelKind: label,
-      color: { background: st.color, border: st.color },
-      font: { color: css('--text'), size: 11 },
-      shape: st.shape, size: st.size, raw: n,
-      hidden: offLabels.has(label),
-      title: tooltip(n),
-    });
-  }
-  for (const r of g.relationships) {
-    edges.push({
-      from: r.start_node, to: r.end_node, relType: r.type,
-      hidden: HIDDEN_EDGES.has(r.type),
-      arrows: 'to', color: { color: css('--border'), highlight: css('--accent') },
-      font: { color: css('--muted'), size: 9, strokeWidth: 0 },
-      label: r.type.toLowerCase(), raw: r,
-    });
-  }
+  labels = new Map(g.nodes.map(n => [n.id, n.labels[0]]));
+  if (g.nodes.length > 300) offLabels.add('ToolCall');   // keep a big graph legible
+  timeline(g);
+  prepareMovie(g);
+  shown = order.length;
+  const nodes = g.nodes.map(n => {
+    const st = STYLE[n.labels[0]] || { color: css('--muted'), shape: 'dot', size: 10, font: 11 };
+    return {
+      id: n.id, label: caption(n), color: { background: st.color, border: st.color },
+      font: { color: css('--text'), size: st.font }, shape: st.shape, size: st.size,
+      hidden: offLabels.has(n.labels[0]), title: tooltip(n),
+    };
+  });
+  const edges = g.relationships.map(r => ({
+    from: r.start_node, to: r.end_node, hidden: HIDDEN_EDGES.has(r.type), arrows: 'to',
+    color: { color: css('--border'), highlight: css('--accent') },
+    font: { color: css('--muted'), size: 9, strokeWidth: 0 }, label: r.type.toLowerCase(),
+  }));
   data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
-  network = new vis.Network(document.getElementById('net'), data, {
+  network = new vis.Network($('net'), data, {
     physics: { solver: 'forceAtlas2Based', forceAtlas2Based: { gravitationalConstant: -40, springLength: 90 }, stabilization: { iterations: 150 } },
     interaction: { hover: true, tooltipDelay: 120 },
   });
-  network.on('click', params => {
-    const id = params.nodes[0];
-    if (id === undefined) return;
-    const n = data.nodes.get(id).raw;
-    const rows = Object.entries(n.properties || {})
-      .filter(([k]) => k !== 'embedding')
-      .map(([k, v]) => `<div class="kv"><b>${esc(k)}</b> ${esc(String(v))}</div>`)
-      .join('');
-    document.getElementById('detail').innerHTML =
-      `<div class="kv"><b>${esc(n.labels.join(':'))}</b></div>` + rows;
-  });
+  network.on('click', params => { if (params.nodes.length) showNode(params.nodes[0]); });
+  network.on('zoom', relabel);
+  $('scrub').max = order.length;
+  $('scrub').value = order.length;
   legend();
-  stats();
+  facts();
+  clock();
+  if (new URLSearchParams(location.search).has('play')) play();
 }
 
 function legend() {
   const counts = {};
   for (const n of raw.nodes) counts[n.labels[0]] = (counts[n.labels[0]] || 0) + 1;
-  const el = document.getElementById('legend');
+  const el = $('legend');
   el.innerHTML = '';
   for (const [label, st] of Object.entries(STYLE)) {
     if (!counts[label]) continue;
-    const chip = document.createElement('span');
+    const chip = document.createElement('button');
     chip.className = 'chip' + (offLabels.has(label) ? ' off' : '');
     chip.innerHTML = `<span class="dot" style="background:${st.color}"></span>${label} ${counts[label]}`;
     chip.onclick = () => {
       offLabels.has(label) ? offLabels.delete(label) : offLabels.add(label);
-      data.nodes.update(data.nodes.get()
-        .filter(n => n.labelKind === label)
-        .map(n => ({ id: n.id, hidden: offLabels.has(label) })));
       chip.classList.toggle('off');
+      refresh(raw.nodes.filter(n => n.labels[0] === label).map(n => n.id));
     };
     el.appendChild(chip);
   }
 }
 
-function stats() {
-  document.title = `Hindsight Viewer — ${raw.nodes.length} nodes, ${raw.relationships.length} edges`;
+function facts() {
+  const of = label => raw.nodes.filter(n => n.labels[0] === label);
+  const spend = of('Session').reduce((sum, s) => sum + (Number(s.properties.cost_usd) || 0), 0);
+  const fixed = of('Episode').filter(e => e.properties.status === 'fixed').length;
+  $('facts').innerHTML =
+    `<b>${of('Session').length}</b> sessions · <b>${of('Prompt').length}</b> prompts · ` +
+    `<b>${of('ToolCall').length}</b> tool calls · <b>${of('Commit').length}</b> commits · ` +
+    `<b>$${spend.toFixed(2)}</b> spent · <b>${fixed}</b>/${of('Episode').length} errors fixed`;
+  document.title = `Hindsight: ${raw.nodes.length} nodes, ${raw.relationships.length} relationships, live`;
 }
 
-document.getElementById('search').addEventListener('input', e => {
-  const q = e.target.value.toLowerCase();
-  if (!data) return;
-  if (!q) { data.nodes.update(data.nodes.get().map(n => ({ id: n.id, opacity: 1 }))); return; }
-  data.nodes.update(data.nodes.get().map(n => {
-    const hay = JSON.stringify(n.raw.properties || {}).toLowerCase();
-    return { id: n.id, opacity: hay.includes(q) ? 1 : 0.12 };
+// ---------- replay ----------
+
+function describe(o) {
+  const p = o.node.properties;
+  switch (o.node.labels[0]) {
+    case 'Session':  return ['session starts', String(p.id).slice(0, 8) + ' · ' + (p.model || '')];
+    case 'Prompt':   return ['human asks', p.text];
+    case 'ToolCall': return [p.ok === false ? 'agent fails' : 'agent runs', (p.tool || '') + ' ' + (p.file || p.description || p.command || '')];
+    case 'Commit':   return ['commit', String(p.sha).slice(0, 7) + ' ' + (p.message || '')];
+    case 'Episode':  return [p.status === 'fixed' ? 'error, later fixed' : 'error', p.signature];
+    case 'File':     return ['file', p.path];
+    default:         return [o.node.labels[0], p.id || ''];
+  }
+}
+
+function clock() {
+  const last = order[Math.max(0, shown - 1)];
+  const t = last && last.t ? new Date(last.t).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '';
+  $('clock').innerHTML = `${shown}/${order.length} <span class="at">${t}</span>`;
+}
+
+// Episodes are red until the call that fixed them is on screen, then green.
+let fixOf = new Map();          // episode id -> rank of its fixing call
+let sessionOf = new Map();      // node id -> session node id
+let spendOf = new Map();        // session node id -> { usd, members }
+let episodeIds = [];
+
+function prepareMovie(g) {
+  fixOf = new Map(); sessionOf = new Map(); spendOf = new Map();
+  for (const r of g.relationships) {
+    if (r.type === 'FIXED_BY') fixOf.set(r.start_node, rank.get(r.end_node));
+    if (r.type === 'IN_SESSION') sessionOf.set(r.start_node, r.end_node);
+  }
+  for (const n of g.nodes) {
+    if (n.labels[0] === 'Session') spendOf.set(n.id, { usd: Number(n.properties.cost_usd) || 0, members: 0 });
+  }
+  for (const sid of sessionOf.values()) if (spendOf.has(sid)) spendOf.get(sid).members++;
+  episodeIds = g.nodes.filter(n => n.labels[0] === 'Episode').map(n => n.id);
+}
+
+const isFixed = id => fixOf.has(id) && fixOf.get(id) < shown;
+
+function hud() {
+  const on = shown > 0 && shown < order.length;
+  $('hud').classList.toggle('show', on);
+  if (!on) return;
+  let prompts = 0, calls = 0, commits = 0, open = 0, fixed = 0, usd = 0;
+  const seen = new Map();
+  for (let i = 0; i < shown; i++) {
+    const o = order[i], label = o.node.labels[0];
+    if (label === 'Prompt') prompts++;
+    else if (label === 'ToolCall') calls++;
+    else if (label === 'Commit') commits++;
+    else if (label === 'Episode') (isFixed(o.id) ? fixed++ : open++);
+    const sid = sessionOf.get(o.id);
+    if (sid !== undefined) seen.set(sid, (seen.get(sid) || 0) + 1);
+  }
+  // A session's spend is spread evenly over its recorded events.
+  for (const [sid, count] of seen) {
+    const spend = spendOf.get(sid);
+    if (spend && spend.members) usd += spend.usd * count / spend.members;
+  }
+  $('hud-usd').textContent = '$' + usd.toFixed(2);
+  $('hud-prompts').textContent = prompts;
+  $('hud-calls').textContent = calls;
+  $('hud-commits').textContent = commits;
+  $('hud-errors').textContent = open;
+  $('hud-fixed').textContent = fixed;
+}
+
+function narrate(o) {
+  const ticker = $('ticker');
+  const [what, text] = describe(o);
+  const label = o.node.labels[0];
+  const secret = label === 'Prompt' && String(text).includes('[REDACTED');
+  ticker.className = 'show' + (label === 'Prompt' || label === 'Commit' ? ' big' : '') + (secret ? ' secret' : '');
+  const body = esc(String(text || '').slice(0, 260)).replace(/\[REDACTED[^\]]*\]/g, m => `<mark>${m}</mark>`);
+  ticker.innerHTML = `<b>${esc(secret ? 'human pastes a secret: this is what reached the repo' : what)}</b> ${body}`;
+}
+
+function seek(k, quiet) {
+  k = Math.max(0, Math.min(order.length, k));
+  const lo = Math.min(k, shown), hi = Math.max(k, shown);
+  shown = k;
+  refresh(order.slice(lo, hi).map(o => o.id));
+  data.nodes.update(episodeIds.map(id => {
+    const color = isFixed(id) ? css('--good') : css('--c-commit');
+    return { id, color: { background: color, border: color } };
   }));
+  $('scrub').value = k;
+  clock();
+  hud();
+  if (k > 0 && k < order.length) { if (!quiet) narrate(order[k - 1]); }
+  else $('ticker').className = '';
+}
+
+function stop() {
+  clearTimeout(timer); timer = null;
+  $('chapter').classList.remove('show');
+  $('play').innerHTML = '▶ replay<span> the build</span>';
+}
+
+// How long the film rests on each kind of event, in milliseconds.
+const HOLD = { Session: 1500, Prompt: 2600, Commit: 1000, Episode: 450 };
+let zoomed = false;
+
+function beat() {
+  if (shown >= order.length) { stop(); $('ticker').className = ''; network.fit({ animation: true }); return; }
+  // Run through quiet events (tool calls, files) up to the next one worth reading.
+  let k = shown, steps = 0;
+  const stride = Math.max(3, Math.round(order.length / 160));
+  while (k < order.length && steps < stride && !HOLD[order[k].node.labels[0]]) { k++; steps++; }
+  let hold = 55;
+  if (k < order.length && steps < stride) {
+    const o = order[k], label = o.node.labels[0];
+    k++;
+    hold = HOLD[label];
+    if (label === 'Prompt' && String(o.node.properties.text).includes('[REDACTED')) hold = 5200;
+    seek(k, true);
+    narrate(o);
+    if (label === 'Session') {
+      const n = order.slice(0, k).filter(x => x.node.labels[0] === 'Session').length;
+      const total = raw.nodes.filter(x => x.labels[0] === 'Session').length;
+      $('chapter').firstElementChild.innerHTML = `Session ${n} of ${total}<small>${esc(String(o.node.properties.started_at || '').slice(0, 16).replace('T', ' '))} · ${esc(o.node.properties.model || 'agent')}</small>`;
+      $('chapter').classList.add('show');
+      setTimeout(() => $('chapter').classList.remove('show'), hold - 200);
+    }
+    // The camera stays on the whole graph; it only moves in for the secret, then back out.
+    const secret = hold === 5200;
+    if (secret && visible(o.id)) { network.focus(o.id, { scale: 1.1, animation: { duration: 700 } }); zoomed = true; }
+    else if (zoomed) { network.fit({ animation: { duration: 700 } }); zoomed = false; }
+  } else {
+    seek(k);
+  }
+  timer = setTimeout(beat, hold);
+}
+
+function play() {
+  if (timer) return stop();
+  highlight(null);
+  if (shown >= order.length) seek(0);
+  $('play').textContent = '❚❚ pause';
+  network.fit({ animation: false });
+  beat();
+}
+
+// ---------- highlight ----------
+
+function highlight(ids) {
+  lit = ids && ids.size ? ids : null;
+  if (lit && shown < order.length) { stop(); seek(order.length); }
+  refresh();
+  $('clear').classList.toggle('off', !lit);
+  if (lit) {
+    network.fit({ nodes: [...lit], animation: { duration: 500 } });
+    setTimeout(relabel, 650);
+  }
+}
+
+function idsIn(rows) {
+  const ids = new Set();
+  const walk = v => {
+    if (v === null || typeof v !== 'object') return;
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (v.kind === 'node' && v.properties && Number.isInteger(v.properties._nid)) ids.add(v.properties._nid);
+    else if (v.kind !== 'relationship') Object.values(v).forEach(walk);
+  };
+  for (const row of rows) {
+    for (const [col, v] of Object.entries(row)) {
+      if (col.startsWith('_')) (Array.isArray(v) ? v : [v]).forEach(x => Number.isInteger(x) && ids.add(x));
+      else walk(v);
+    }
+  }
+  return ids;
+}
+
+// ---------- results ----------
+
+function cell(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v !== 'object') return esc(v);
+  if (Array.isArray(v)) return v.map(cell).join(v.some(x => x && typeof x === 'object') ? ' ' : ', ');
+  if (v.kind === 'node') {
+    const p = v.properties || {};
+    return esc(`(:${v.labels.join(':')} ${String(p.path || p.sha || p.text || p.tool || p.id || '').slice(0, 60)})`);
+  }
+  if (v.kind === 'relationship') return esc(`-[:${v.type}]->`);
+  if (v.values && v.dim) return esc(`vector(${v.dim})`);
+  return esc(JSON.stringify(v).slice(0, 200));
+}
+
+function table(out) {
+  const cols = out.columns.filter(c => !c.startsWith('_'));
+  if (!out.rows.length) return '<div class="meta">no rows</div>';
+  return '<div class="tablewrap"><table><thead><tr>' + cols.map(c => `<th>${esc(c)}</th>`).join('') +
+    '</tr></thead><tbody>' + out.rows.slice(0, 200).map(row =>
+      '<tr>' + cols.map(c => `<td>${cell(row[c])}</td>`).join('') + '</tr>').join('') +
+    '</tbody></table></div>';
+}
+
+function answer(target, cypher, params) {
+  if (!db) { target.innerHTML = '<div class="meta">Relate is not running in this tab, so the page cannot query. The drawing and the replay still work.</div>'; return; }
+  const t0 = performance.now();
+  try {
+    const out = run(db, cypher, params);
+    const ms = (performance.now() - t0).toFixed(1);
+    const ids = idsIn(out.rows);
+    target.innerHTML =
+      `<div class="meta"><b>${out.rows.length} row${out.rows.length === 1 ? '' : 's'} in ${ms} ms</b>, ` +
+      `answered by Relate running in this tab` + (ids.size ? `; ${ids.size} nodes lit in the graph` : '') + `</div>` + table(out);
+    highlight(ids);
+  } catch (err) {
+    target.innerHTML = `<div class="err">${esc(err.message)}</div>`;
+  }
+}
+
+// ---------- ask ----------
+
+function options(kind) {
+  if (kind === 'files') {
+    const wrote = new Set(raw.relationships.filter(r => r.type === 'WROTE').map(r => r.end_node));
+    return raw.nodes.filter(n => wrote.has(n.id)).map(n => n.properties.path).sort();
+  }
+  const made = new Set(raw.relationships.filter(r => r.type === 'COMMITTED').map(r => r.end_node));
+  return raw.nodes.filter(n => made.has(n.id))
+    .sort((a, b) => String(b.properties.ts).localeCompare(String(a.properties.ts)))
+    .map(n => String(n.properties.sha).slice(0, 7) + ' ' + String(n.properties.message).slice(0, 44));
+}
+
+function ask(q, value) {
+  for (const b of document.querySelectorAll('.q')) b.classList.toggle('on', b.dataset.key === q.key);
+  const box = $('answer');
+  let picker = '';
+  let params = null;
+  if (q.param && q.param.from === 'text') {
+    const words = value || q.param.initial;
+    params = { [q.param.name]: words };
+    picker = `<input id="pick-param" type="search" value="${esc(words)}" aria-label="words to search for">`;
+  } else if (q.param) {
+    const opts = options(q.param.from);
+    const chosen = value && opts.find(o => o.split(' ')[0] === value) || opts.find(o => o.startsWith('hindsight/embed.py')) || opts[0];
+    params = { [q.param.name]: chosen.split(' ')[0] };
+    picker = `<select id="pick-param">${opts.map(o => `<option${o === chosen ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  }
+  box.innerHTML = `<p class="hint">${esc(q.hint)}</p>` + picker + `<div id="rows"></div>` +
+    `<details class="cy"><summary>the Cypher behind this answer</summary><pre class="cy">${esc(q.cypher)}</pre></details>` +
+    `<button class="btn ghost" id="edit">edit this Cypher</button>`;
+  if (q.param) $('pick-param').onchange = e => {
+    const v = e.target.value.trim();
+    if (v) ask(q, q.param.from === 'text' ? v : v.split(' ')[0]);
+  };
+  $('edit').onclick = () => {
+    let text = q.cypher;
+    if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll('$' + k, JSON.stringify(v));
+    $('editor').value = text;
+    tab('cypher');
+  };
+  answer($('rows'), q.cypher, params);
+}
+
+function questions() {
+  const el = $('questions');
+  const paths = new Set(raw.nodes.filter(n => n.labels[0] === 'File').map(n => n.properties.path));
+  const redacted = raw.nodes.some(n => n.labels[0] === 'Prompt' && String(n.properties.text).includes('[REDACTED'));
+  for (const q of QUESTIONS) {
+    if (q.key === 'link' && !paths.has('hindsight/record.py')) continue;
+    if (q.key === 'secret' && !redacted) continue;
+    const b = document.createElement('button');
+    b.className = 'q'; b.dataset.key = q.key;
+    b.textContent = q.title; b.title = q.hint;
+    b.onclick = () => ask(q);
+    el.appendChild(b);
+  }
+}
+
+// ---------- node details ----------
+
+function showNode(id) {
+  const n = raw.nodes.find(x => x.id === id);
+  const rows = Object.entries(n.properties || {}).filter(([k]) => k !== 'embedding')
+    .map(([k, v]) => `<div class="kv"><b>${esc(k)}</b> ${esc(String(v))}</div>`).join('');
+  let action = '';
+  if (n.labels[0] === 'File') action = `<button class="btn" id="act">why does this file exist?</button>`;
+  if (n.labels[0] === 'Commit') action = `<button class="btn" id="act">which conversation made it?</button>`;
+  $('detail').innerHTML = `<div class="kv"><b>${esc(n.labels.join(':'))}</b></div>` + rows + action;
+  tab('node');
+  if (action) $('act').onclick = () => {
+    tab('ask');
+    n.labels[0] === 'File'
+      ? ask(QUESTIONS.find(q => q.key === 'why'), n.properties.path)
+      : ask(QUESTIONS.find(q => q.key === 'commit'), String(n.properties.sha).slice(0, 7));
+  };
+}
+
+function tab(name) {
+  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === name);
+  for (const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.id === 'pane-' + name);
+}
+
+// ---------- wiring ----------
+
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => tab(b.dataset.tab);
+$('fit').onclick = () => network && network.fit({ animation: true });
+$('clear').onclick = () => highlight(null);
+$('play').onclick = play;
+$('scrub').oninput = e => { stop(); seek(Number(e.target.value)); };
+$('runq').onclick = () => answer($('result'), $('editor').value.trim().replace(/;\s*$/, ''), null);
+$('editor').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('runq').click(); } });
+$('pick').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (f) f.text().then(t => { $('drop').classList.remove('show'); start(JSON.parse(t)); });
 });
 
-document.getElementById('fit').onclick = () => network && network.fit({ animation: true });
-let physicsOn = true;
-document.getElementById('phys').onclick = function () {
-  if (!network) return;
-  physicsOn = !physicsOn;
-  network.setOptions({ physics: { enabled: physicsOn } });
-  this.classList.toggle('off', !physicsOn);
+async function engine(g) {
+  const badge = $('engine');
+  try {
+    const wasm = await import(RELATE_WASM);
+    await wasm.default();
+    const fresh = new wasm.RelateDb();
+    const t0 = performance.now();
+    const n = loadGraph(fresh, g);
+    db = fresh;
+    badge.textContent = `Relate 1.0.1 (WebAssembly) running in this tab · ${n.nodes} nodes, ${n.relationships} relationships loaded in ${Math.round(performance.now() - t0)} ms`;
+    badge.className = 'up';
+    const wanted = QUESTIONS.find(q => q.key === location.hash.slice(1));
+    if (wanted) ask(wanted);
+  } catch (err) {
+    badge.textContent = 'Relate could not start here: drawing and replay only';
+    badge.title = String(err && err.message || err);
+    badge.className = 'down';
+  }
+}
+
+function start(g) {
+  build(g);
+  questions();
+  engine(g);
+}
+
+// ?repo=owner/name[/sub/dir] opens the committed store of any public GitHub
+// repository that has Hindsight; ?store=relative/dir opens one next to this page.
+function source() {
+  const query = new URLSearchParams(location.search);
+  const repo = (query.get('repo') || '').replace(/^https:\/\/github\.com\//, '').replace(/\/+$/, '');
+  const hit = repo.match(/^([\w.-]+)\/([\w.-]+)((?:\/[\w.-]+)*)$/);
+  if (hit) {
+    const [, owner, name, sub] = hit;
+    return { name: owner + '/' + name + sub, link: `https://github.com/${owner}/${name}`,
+             url: `https://raw.githubusercontent.com/${owner}/${name}/HEAD${sub}/graph/graph.json` };
+  }
+  const store = query.get('store') || '';
+  if (/^[\w.\/-]+$/.test(store) && !store.startsWith('/')) {
+    return { name: store.replace(/^(\.\.\/)+/, ''), link: null, url: store.replace(/\/+$/, '') + '/graph/graph.json' };
+  }
+  return { name: null, link: null, url: '../graph/graph.json' };
+}
+
+const from = source();
+if (from.name) {
+  $('repo').textContent = from.name;
+  if (from.link) $('source').href = from.link;
+}
+$('other').onclick = () => {
+  const box = $('other');
+  if (box.querySelector('input')) return;
+  box.innerHTML = '<input type="search" placeholder="owner/name" aria-label="GitHub repository" style="width:150px;padding:0 6px">';
+  const input = box.querySelector('input');
+  input.focus();
+  input.onchange = () => { if (input.value.trim()) location.search = '?repo=' + encodeURIComponent(input.value.trim()); };
 };
 
-document.getElementById('pick').addEventListener('change', e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  f.text().then(t => { document.getElementById('drop').classList.remove('show'); build(JSON.parse(t)); });
-});
-
-fetch('../graph/graph.json')
+fetch(from.url)
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(build)
-  .catch(() => document.getElementById('drop').classList.add('show'));
+  .then(start)
+  .catch(() => {
+    if (from.name) $('drop').querySelector('.box').innerHTML =
+      `no Hindsight store found for <b>${esc(from.name)}</b> (looked for <code>graph/graph.json</code>).<br><br>` +
+      `Put a black box in it: <code>hindsight init</code>, use your agent, <code>hindsight ingest</code>, commit.<br><br>` +
+      `<a href="?">back to Hindsight's own</a>`;
+    $('drop').classList.add('show');
+  });
 </script>
 </body>
 </html>

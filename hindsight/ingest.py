@@ -153,14 +153,41 @@ def ensure_store(store):
         pass
 
 
+UNIQUE_KEYS = (
+    ("Session", "id"),
+    ("Prompt", "id"),
+    ("ToolCall", "id"),
+    ("File", "path"),
+    ("Commit", "sha"),
+    ("Model", "id"),
+    ("Episode", "id"),
+)
+
+
 def ensure_schema(db):
-    """Vector index for similar-episode recall."""
+    """Indexes and constraints the store carries with it.
+
+    - a vector index for similar-episode recall (`hindsight recall`);
+    - a full-text index over what the human asked and what the agent answered
+      (`hindsight search`);
+    - one uniqueness constraint per node key, so a replay can never duplicate
+      a session, prompt, call, file or commit.
+    """
     db.execute(
         "CREATE VECTOR INDEX episode_embedding IF NOT EXISTS "
         "FOR (e:Episode) ON (e.embedding) "
         "OPTIONS {indexConfig: {`vector.dimensions`: %d, "
         "`vector.similarity_function`: 'cosine'}}" % dim()
     )
+    db.execute(
+        "CREATE FULLTEXT INDEX prompt_text IF NOT EXISTS "
+        "FOR (p:Prompt) ON EACH [p.text, p.answer]"
+    )
+    for label, key in UNIQUE_KEYS:
+        db.execute(
+            "CREATE CONSTRAINT %s_%s_unique IF NOT EXISTS "
+            "FOR (n:%s) REQUIRE n.%s IS UNIQUE" % (label.lower(), key, label, key)
+        )
 
 
 def merge_file_edge(db, call_id, file_path, edge):

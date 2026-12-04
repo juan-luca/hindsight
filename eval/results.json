@@ -1,0 +1,345 @@
+{
+  "model": "claude-sonnet-5-5",
+  "questions": [
+    {
+      "kind": "commit-session",
+      "question": "Which coding-agent session ran the `git commit` that created commit 80d2827? Answer with the first 8 characters of its Claude Code session UUID (hexadecimal, the id the local transcripts are named after).",
+      "truth": "26f62b84",
+      "id": "commit-session-1"
+    },
+    {
+      "kind": "commit-session",
+      "question": "Which coding-agent session ran the `git commit` that created commit 3cbc0c9? Answer with the first 8 characters of its Claude Code session UUID (hexadecimal, the id the local transcripts are named after).",
+      "truth": "d0ed6f64",
+      "id": "commit-session-2"
+    },
+    {
+      "kind": "commit-session",
+      "question": "Which coding-agent session ran the `git commit` that created commit 022c913? Answer with the first 8 characters of its Claude Code session UUID (hexadecimal, the id the local transcripts are named after).",
+      "truth": "ad10c137",
+      "id": "commit-session-3"
+    },
+    {
+      "kind": "file-prompt",
+      "question": "What did the human ask the agent, in the human's own words, in the turn that first wrote the file hindsight/__init__.py? Quote the request.",
+      "truth": "como podriamos mejorar la idea de este proyecto para ganar si o si el hackaton",
+      "id": "file-prompt-4"
+    },
+    {
+      "kind": "file-cost",
+      "question": "Estimate in US dollars what the agent's output for the file hindsight/record.py cost, summed over every session that wrote it. Answer with a number.",
+      "truth": 1.1,
+      "id": "file-cost-5"
+    },
+    {
+      "kind": "file-cost",
+      "question": "Estimate in US dollars what the agent's output for the file hindsight/ingest.py cost, summed over every session that wrote it. Answer with a number.",
+      "truth": 1.04,
+      "id": "file-cost-6"
+    },
+    {
+      "kind": "file-cost",
+      "question": "Estimate in US dollars what the agent's output for the file viewer/index.html cost, summed over every session that wrote it. Answer with a number.",
+      "truth": 0.88,
+      "id": "file-cost-7"
+    },
+    {
+      "kind": "file-session",
+      "question": "Exactly one coding-agent session wrote the file hindsight/__init__.py. Which one? Answer with the first 8 characters of its Claude Code session UUID (hexadecimal, the id the local transcripts are named after).",
+      "truth": "ad10c137",
+      "id": "file-session-8"
+    },
+    {
+      "kind": "file-session",
+      "question": "Exactly one coding-agent session wrote the file hindsight/privacy.py. Which one? Answer with the first 8 characters of its Claude Code session UUID (hexadecimal, the id the local transcripts are named after).",
+      "truth": "d0ed6f64",
+      "id": "file-session-9"
+    },
+    {
+      "kind": "file-session",
+      "question": "Exactly one coding-agent session wrote the file queries/70_seen_this_before.cypher. Which one? Answer with the first 8 characters of its Claude Code session UUID (hexadecimal, the id the local transcripts are named after).",
+      "truth": "26f62b84",
+      "id": "file-session-10"
+    },
+    {
+      "kind": "session-errors",
+      "question": "In the coding-agent session whose id starts with 26f62b84, how many tool calls ended in an error? Answer with a number.",
+      "truth": 15,
+      "id": "session-errors-11"
+    },
+    {
+      "kind": "session-errors",
+      "question": "In the coding-agent session whose id starts with ad10c137, how many tool calls ended in an error? Answer with a number.",
+      "truth": 3,
+      "id": "session-errors-12"
+    },
+    {
+      "kind": "session-errors",
+      "question": "In the coding-agent session whose id starts with 014322ff, how many tool calls ended in an error? Answer with a number.",
+      "truth": 2,
+      "id": "session-errors-13"
+    }
+  ],
+  "results": [
+    {
+      "reply": "Session 26f62b84 ran the `git commit` that created 80d2827. The graph records this in two ways:\n- A `ToolCall` node, `26f62b84-1d13-4294-8b86-ea9c33856883#t246`, has a `COMMITTED` link to that commit. Its command contains the matching commit message.\n- Session `26f62b84-1d13-4294-8b86-ea9c33856883` has a `YIELDED` link to the commit, with `how` set to \"tool\".\n\nThe commit message also carries a `Claude-Session: https://claude.ai/code/session_019H7UJQgzUdctZkYoE2s2aN` trailer. That is a claude.ai web session ID, not the local transcript UUID, so I didn't use it.\n\n{\"answer\": \"26f62b84\", \"known\": true}",
+      "cost_usd": 0.0837587,
+      "turns": 7,
+      "error": "",
+      "id": "commit-session-1",
+      "kind": "commit-session",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The commit message carries a trailer, `Claude-Session: https://claude.ai/code/session_019H7UJQgzUdctZkYoE2s2aN`. That ID isn't a hexadecimal UUID. It's a claude.ai web session ID, and it isn't the ID the local transcripts are named after. A search of the repository for that ID and for the commit hash found nothing else. I found no mapping from the web session ID to a local transcript UUID, so the repository can't give me the 8-character answer.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.060217,
+      "turns": 4,
+      "error": "",
+      "id": "commit-session-1",
+      "kind": "commit-session",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "The graph links commit 3cbc0c9 to a `git commit` tool call, `d0ed6f64-d887-4315-9fad-95816fbac37f#t41` (tool_use_id `toolu_014qWDZfsznyXkAGDJ4jR2sw`). The `COMMITTED` edge goes from that tool call to the commit, and the `YIELDED` edge (`how: tool`) goes from session `d0ed6f64-d887-4315-9fad-95816fbac37f`. So that session ran the commit.\n\nA different session, `26f62b84`, mentions 3cbc0c9 in the event log. That is a later `sed` edit swapping the commit's old hash `f706adf` for `3cbc0c9` in `docs/VIDEO.md`, not the commit itself.\n\n{\"answer\": \"d0ed6f64\", \"known\": true}",
+      "cost_usd": 0.09765510000000001,
+      "turns": 8,
+      "error": "",
+      "id": "commit-session-2",
+      "kind": "commit-session",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repository doesn't contain the answer.\n\nCommit e4fd5d7 has the trailer `Claude-Session: https://claude.ai/code/session_019H7UJTQRfDw4XqHZuLmraD`. That is a claude.ai session identifier, not the hexadecimal UUID that local transcripts are named after, and nothing here converts one into the other.\n\nThe commit's message describes a recorder that stores the tool-call-to-commit links in a `.hindsight/` directory. That directory isn't in the working tree. Nor does any commit in the history contain `.hindsight`, `.jsonl` or `usage` files, so I found no recorded mapping from this commit to a transcript UUID.\n\nI did not check git notes or other branches. The command was blocked, so that check didn't run.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.0819516,
+      "turns": 8,
+      "error": "",
+      "id": "commit-session-2",
+      "kind": "commit-session",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "The graph links commit 022c913 to the tool call `ad10c137-34a8-42f7-88c5-ef305a40a6f9#t87`. That call ran `git commit -m \"Record the recording: graph snapshot of the session that built this\"`. A separate `YIELDED` edge ties the same session, `ad10c137-34a8-42f7-88c5-ef305a40a6f9`, to the commit.\n\n{\"answer\": \"ad10c137\", \"known\": true}",
+      "cost_usd": 0.0812899,
+      "turns": 7,
+      "error": "",
+      "id": "commit-session-3",
+      "kind": "commit-session",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repo doesn't answer this. No commit stores the session graph or event logs, and no file or commit message mentions a session ID for ff67416.\n\n- **Commit ff67416:** it exists, titled \"Record the recording: graph snapshot of the session that built this\". Its message only says the graph captured the session behind the *previous* commit, a827d2b. It doesn't name the session that made ff67416 itself.\n- **Session data:** I checked for committed graph, database or `.jsonl` log files and found none. Searching the history for \"ff67416\" also finds nothing. The tracked files are code, docs and queries only.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.0849013,
+      "turns": 11,
+      "error": "",
+      "id": "commit-session-3",
+      "kind": "commit-session",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "The graph attributes $0.757 + $0.3421 = $1.0991 to `hindsight/record.py` across the two sessions that wrote it. Together that is about $1.10.\n\n- Session `ad10c137` spent $0.757 on the file (2 messages, 2,007 output tokens).\n- Session `26f62b84` spent $0.3421 on it (5 messages, 4,928 output tokens).\n\nThe graph's per-file spend figures (the `SPENT` edges) are estimates, not billed amounts.\n\n{\"answer\": \"1.10\", \"known\": true}",
+      "cost_usd": 0.0662161,
+      "turns": 4,
+      "error": "",
+      "id": "file-cost-5",
+      "kind": "file-cost",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repository doesn't contain the answer. It has no recorded graph data and no transcripts. It holds only the code that computes this figure: the `SPENT` relationship, which multiplies per-message token usage by `pricing.json`. `hindsight/record.py` was written in three sessions (`019H7UJQgzUdctZkYoE2s2aN`, `019H7UJTQRfDw4XqHZuLmraD`, plus the earlier scaffold commits). Their token usage isn't stored anywhere I can read, so I can't work out a dollar figure.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.06534770000000001,
+      "turns": 5,
+      "error": "",
+      "id": "file-cost-5",
+      "kind": "file-cost",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "The graph records two sessions that spent output on `hindsight/ingest.py`. One cost $0.9573 (session ad10c137) and the other $0.0850 (session 26f62b84). Together that comes to about $1.04.\n\nThese figures are the per-file cost the recorder attributes to that file in each session.\n\n{\"answer\": \"1.04\", \"known\": true}",
+      "cost_usd": 0.06971070000000001,
+      "turns": 5,
+      "error": "",
+      "id": "file-cost-6",
+      "kind": "file-cost",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "I checked whether the repo holds any per-session cost data for `hindsight/ingest.py`, and it doesn't. It has only the code that computes costs and the query that would report them (`queries/50_what_each_file_cost.cypher`). It has no graph database, no agent transcripts and no recorded usage numbers. I can't estimate the dollar figure without inventing one.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.0678164,
+      "turns": 7,
+      "error": "",
+      "id": "file-cost-6",
+      "kind": "file-cost",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "The graph attributes about $0.88 of agent spend to `viewer/index.html`. All of it comes from one session, `ad10c137`, which wrote the file in 4 tool calls. The graph records $0.8769 across 2 messages for that session and file, which rounds to $0.88.\n\nNo other session has a write to this file in the graph. One caveat is that the graph's own session list shows five sessions, and I didn't check whether `ad10c137` is one of them.\n\n{\"answer\": \"0.88\", \"known\": true}",
+      "cost_usd": 0.07083469999999999,
+      "turns": 5,
+      "error": "",
+      "id": "file-cost-7",
+      "kind": "file-cost",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repository doesn't contain a cost figure for `viewer/index.html`. The cost data comes from the agent transcripts and the `.hindsight` event store. Neither is committed to this repo.\n\nThe README's `hindsight blame` example lists only some files, and `viewer/index.html` isn't one of them. The README mentions `viewer/index.html` only in a `hindsight link` example, which shows no cost.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.08221100000000002,
+      "turns": 7,
+      "error": "",
+      "id": "file-cost-7",
+      "kind": "file-cost",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "The graph shows one write of `hindsight/__init__.py`, a `Write` tool call at 2026-11-14T22:56:19-0300. The prompt that triggered it was sent at 22:43:09-0300. Here is the request, quoted:\n\n> \"como podriamos mejorar la idea de este proyecto para ganar si o si el hackaton\"\n\nIn English: \"how could we improve this project's idea so we definitely win the hackathon\".\n\n{\"answer\": \"\\\"como podriamos mejorar la idea de este proyecto para ganar si o si el hackaton\\\"\", \"known\": true}",
+      "cost_usd": 0.0653432,
+      "turns": 4,
+      "error": "",
+      "id": "file-prompt-4",
+      "kind": "file-prompt",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repository can't tell me. `hindsight/__init__.py` was first added in commit `a827d2b` (\"Close the loop: the agent can now query its own past\", 2026-11-14). That commit contains only code, docs and queries, and the commit message is a summary of the work, not the user's request. No transcript, prompt log or graph snapshot is committed anywhere in the history. The tool does record prompts, but the recorded data isn't in this repo, so I can't quote what the human asked.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.09646490000000002,
+      "turns": 10,
+      "error": "",
+      "id": "file-prompt-4",
+      "kind": "file-prompt",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "The only recorded session that touched `queries/70_seen_this_before.cypher` is `26f62b84-1d13-4294-8b86-ea9c33856883`. The filename appears 11 times in that session's event log and in no other session's log. Searching the repo for the name found only that session's event and usage files and `graph/graph.json`. I did not open the event lines, so I haven't confirmed that those 11 mentions include a write. Git history shows the file was committed in `8c3e03a` and `a967c3d`.\n\n{\"answer\": \"26f62b84\", \"known\": true}",
+      "cost_usd": 0.055131200000000005,
+      "turns": 4,
+      "error": "",
+      "id": "file-session-10",
+      "kind": "file-session",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "I can't identify the session from this repository.\n\nThe file `queries/70_seen_this_before.cypher` was added in commit `fe0c273`. Commit `ddd0ad1` later renamed it to `70_seen_this_error_before.cypher`. Both commits carry the trailer `Claude-Session: https://claude.ai/code/session_019H7UJQgzUdctZkYoE2s2aN`. That ID isn't a hexadecimal Claude Code transcript UUID, because it contains non-hex characters such as \"H\" and \"J\". It also names the session behind the whole commit, not the session that wrote this one file.\n\nThe commit message for `fe0c273` does mention `512bfbd6`. That is a separate `claude -p` session which only ran a query against the graph, so it didn't write the file.\n\nThe working tree has no `graph/` directory, and the history has no `graph/` files. Nothing in the repo links a Claude Code session UUID to this file.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.0855683,
+      "turns": 9,
+      "error": "",
+      "id": "file-session-10",
+      "kind": "file-session",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "La sesión `ad10c137-34a8-42f7-88c5-ef305a40a6f9` escribió `hindsight/__init__.py`. Lo hizo con una llamada `Write` (`ad10c137-…#t42`) el 2026-11-14 a las 22:56. Es la única llamada registrada en el grafo que escribió ese archivo.\n\n{\"answer\": \"ad10c137\", \"known\": true}",
+      "cost_usd": 0.07193930000000001,
+      "turns": 5,
+      "error": "",
+      "id": "file-session-8",
+      "kind": "file-session",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repository doesn't say which session wrote `hindsight/__init__.py`.\n\n- **Only one commit touches it:** `a827d2b`, \"Close the loop: the agent can now query its own past\". Its message has only a `Co-Authored-By: Claude Fable 5` line. It has no session identifier.\n- **The later `Claude-Session:` trailers don't help:** they are `claude.ai/code/session_…` URLs, not UUIDs, and none of them is on `a827d2b`.\n- **The graph and event log are gone:** the commit that described a graph snapshot of that session (`ff67416`) now shows no changed files. The history was rewritten to remove them.\n- **The one UUID prefix in the repo is a different session:** `512bfbd6` appears in `README.md` and `tests/test_pipeline.py` as a `claude -p` session used to check cost estimates. Nothing ties it to `__init__.py`.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.1053593,
+      "turns": 11,
+      "error": "",
+      "id": "file-session-8",
+      "kind": "file-session",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "Session `d0ed6f64` wrote `hindsight/privacy.py`. Its event log shows a `Write` of the file (191 lines) at 15:11:44, then an `Edit` at 15:13:54. Session `26f62b84` only read and grepped the file. I found no write or edit of `privacy.py` in its log.\n\n{\"answer\": \"d0ed6f64\", \"known\": true}",
+      "cost_usd": 0.0704995,
+      "turns": 5,
+      "error": "",
+      "id": "file-session-9",
+      "kind": "file-session",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repository doesn't contain the answer.\n\n- **Commits that touched the file:** `hindsight/privacy.py` was created in `e4fd5d7` and modified in `ddd0ad1`. That means at least two commits touched it, so \"exactly one session\" can't be read straight off the history.\n- **Session trailers:** The commit trailers carry `Claude-Session` values, but they are claude.ai/code web session IDs (`session_019H7UJQgzUdctZkYoE2s2aN` and `session_019H7UJTQRfDw4XqHZuLmraD`). They contain non-hex characters, so they aren't the hexadecimal UUIDs the local transcripts are named after.\n- **Recorded data:** The recorded graph and usage data aren't in the repository. No `.hindsight` files are tracked in any of the 13 commits.\n- **Transcript mapping:** Nothing in the repo links `privacy.py` to a local transcript UUID.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.0817492,
+      "turns": 7,
+      "error": "",
+      "id": "file-session-9",
+      "kind": "file-session",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "15 of the 251 tool calls in session 26f62b84 ended in an error. I counted the calls in the recorded graph whose `ok` flag is false.\n\nThe `error` property isn't a usable second check. It was set on all 251 calls, so it doesn't separate failures from successes.\n\n{\"answer\": \"15\", \"known\": true}",
+      "cost_usd": 0.0662229,
+      "turns": 4,
+      "error": "",
+      "id": "session-errors-11",
+      "kind": "session-errors",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repository can't answer this. The only mention of session 26f62b84 is a README example. It shows the session's start time (2026-11-15 15:19), its opening prompt, one edit and the commit 8c3e03a. It gives no count of tool calls or errors. No transcript or graph data for that session is committed, and the only other code that mentions errors is the ingestion and schema code.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.06376570000000001,
+      "turns": 6,
+      "error": "",
+      "id": "session-errors-11",
+      "kind": "session-errors",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "Cero tool calls de la sesión ad10c137 terminaron en error según el repositorio.\n\n- **Log de eventos:** los 108 eventos de herramienta de `.hindsight/events/ad10c137-…jsonl` tienen `\"ok\": true`. Ninguno tiene `\"ok\": false`.\n- **Grafo:** la sesión no tiene ningún nodo de error ni de episodio asociado. Solo tiene 4 commits (YIELDED), 1 modelo (USED) y 20 archivos (SPENT).\n\nUn comando que la propia sesión describió como fallido (el `cat` a una ruta inexistente, línea 52) no aparece como error en su log. Ese fallo no quedó registrado en esta sesión, así que el 0 es lo que registra el repo, no necesariamente lo que ocurrió.\n\n{\"answer\": \"0\", \"known\": true}",
+      "cost_usd": 0.20946520000000002,
+      "turns": 9,
+      "error": "",
+      "id": "session-errors-12",
+      "kind": "session-errors",
+      "condition": "with",
+      "verdict": "wrong"
+    },
+    {
+      "reply": "The repository has no event data for that session, so it can't give an error count. The README mentions session ad10c137 only in example output. It points to `.hindsight/events/ad10c137-….jsonl`, but that directory isn't in the working tree, and git has no tracked or historical `.hindsight` files either.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.0571903,
+      "turns": 5,
+      "error": "",
+      "id": "session-errors-12",
+      "kind": "session-errors",
+      "condition": "without",
+      "verdict": "abstained"
+    },
+    {
+      "reply": "Session 014322ff has 5 recorded tool calls, and 2 of them ended in an error. I counted them with a graph query on the `ok` and `error` fields, and both fields gave the same count.\n\n{\"answer\": \"2\", \"known\": true}",
+      "cost_usd": 0.07043490000000001,
+      "turns": 5,
+      "error": "",
+      "id": "session-errors-13",
+      "kind": "session-errors",
+      "condition": "with",
+      "verdict": "correct"
+    },
+    {
+      "reply": "The repository doesn't contain this session. I searched the working tree and the full git history, including commit messages and file contents, for \"014322ff\" and found nothing. Nothing in the repo records the number of errored tool calls for that session.\n\n{\"answer\": \"\", \"known\": false}",
+      "cost_usd": 0.06082339999999999,
+      "turns": 6,
+      "error": "",
+      "id": "session-errors-13",
+      "kind": "session-errors",
+      "condition": "without",
+      "verdict": "abstained"
+    }
+  ]
+}

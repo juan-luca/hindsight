@@ -28,6 +28,8 @@ the git history and per-message token usage — into an embedded Relate graph at
 | Why does this file exist? Who asked for it? | `hindsight why <repo/relative/path>` |
 | What did each file cost (tokens, est. USD)? | `hindsight blame` (or `hindsight blame <path>`) |
 | Have we seen this error before? What fixed it? | `hindsight recall "<error text>"` |
+| What was asked or decided about this before (a rule, a preference, "as last time")? | `hindsight search "<words>"` |
+| How are two files or commits connected? | `hindsight link <a> <b>` |
 | What happened recently in this repo? | `hindsight digest` |
 | Refresh the graph after new work | `hindsight ingest` |
 | Provenance of a branch's diff (markdown) | `hindsight prdiff --base origin/main` |

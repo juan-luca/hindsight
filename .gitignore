@@ -23,3 +23,9 @@ build/
 
 # Terms that must never be published (one regex per line; see README › Privacy).
 .hindsight/*.local
+
+# Example stores: same per-machine runtime state as graph/
+examples/*/graph/.cypherlite/
+examples/*/graph/.cypherlite.lock
+examples/*/graph/.cypherlite.writer
+examples/*/graph/wal/

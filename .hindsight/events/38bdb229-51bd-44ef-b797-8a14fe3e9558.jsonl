@@ -1,0 +1,2 @@
+{"ts": "2026-11-16T12:00:33-0300", "event": "SessionStart", "session_id": "38bdb229-51bd-44ef-b797-8a14fe3e9558", "cwd": ".", "data": {"source": "startup"}}
+{"ts": "2026-11-16T12:00:52-0300", "event": "SessionEnd", "session_id": "38bdb229-51bd-44ef-b797-8a14fe3e9558", "cwd": ".", "data": {"prompt_id": "e796e88e-f581-41ae-8718-8d0c7d67f91f", "reason": "resume"}}

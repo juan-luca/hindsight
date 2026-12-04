@@ -1,10 +1,11 @@
 {
   "mcpServers": {
     "hindsight": {
-      "command": "sh",
+      "command": "git",
       "args": [
-        "hindsight/hook.sh",
-        "mcp"
+        "-c",
+        "alias.hindsight-mcp=!sh hindsight/hook.sh mcp",
+        "hindsight-mcp"
       ]
     }
   }

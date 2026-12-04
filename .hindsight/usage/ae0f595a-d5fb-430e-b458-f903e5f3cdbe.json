@@ -1,0 +1,23 @@
+{
+ "episodes": [],
+ "files": {
+  "README.md": {
+   "messages": 1,
+   "tokens_out": 693,
+   "usd": 0.0528
+  }
+ },
+ "models": {
+  "claude-opus-5-5": {
+   "cache_read": 2741837,
+   "cache_write": 109949,
+   "input": 50,
+   "messages": 25,
+   "output": 26342,
+   "usd": 1.955
+  }
+ },
+ "session_id": "ae0f595a-d5fb-430e-b458-f903e5f3cdbe",
+ "source": "transcript",
+ "version": 1
+}

@@ -1,0 +1,17 @@
+{
+ "episodes": [],
+ "files": {},
+ "models": {
+  "claude-sonnet-5-5": {
+   "cache_read": 75371,
+   "cache_write": 9547,
+   "input": 6,
+   "messages": 3,
+   "output": 394,
+   "usd": 0.0497
+  }
+ },
+ "session_id": "ec866ef6-57fd-4cef-ad32-08b545e6fbc5",
+ "source": "transcript",
+ "version": 1
+}
