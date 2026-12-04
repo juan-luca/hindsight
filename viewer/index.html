@@ -441,6 +441,13 @@ function prepareMovie(g) {
   }
   for (const n of g.nodes) {
     if (n.labels[0] === 'Session') spendOf.set(n.id, { usd: Number(n.properties.cost_usd) || 0, members: 0 });
+    // A fix recorded before tool calls carried their tool_use_id has no FIXED_BY
+    // edge: it turns green when the replay reaches the time of the fix.
+    if (n.labels[0] === 'Episode' && n.properties.status === 'fixed' && !fixOf.has(n.id)) {
+      const at = when(n.properties.fix_ts);
+      const k = at === null ? -1 : order.findIndex(o => o.t !== null && o.t >= at);
+      fixOf.set(n.id, k < 0 ? order.length - 1 : k);
+    }
   }
   for (const sid of sessionOf.values()) if (spendOf.has(sid)) spendOf.get(sid).members++;
   episodeIds = g.nodes.filter(n => n.labels[0] === 'Episode').map(n => n.id);
