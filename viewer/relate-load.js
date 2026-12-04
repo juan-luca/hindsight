@@ -124,7 +124,7 @@ ORDER BY usd_estimate DESC LIMIT 12`,
   {
     key: 'seen',
     title: 'Have we seen this error before?',
-    hint: 'Vector search over stored embeddings, inside the same graph. No model, no key.',
+    hint: 'Vector search over stored embeddings, inside the same graph; past errors that were fixed come first. No model, no key.',
     cypher:
 `MATCH (e:Episode)
 CALL db.index.vector.queryNodes('episode_embedding', 5, e.embedding)
@@ -132,12 +132,16 @@ YIELD node AS before, score
 WITH e, before, score
 WHERE before.ts < e.ts AND score >= 0.7
 OPTIONAL MATCH (before)-[:FIXED_BY]->(fix:ToolCall)
+WITH e, before, score, fix,
+     CASE WHEN coalesce(fix.command, before.fix_detail, '') = '' THEN 2
+          WHEN substring(before.id, 0, 8) = substring(e.id, 0, 8) THEN 1
+          ELSE 0 END AS useful
 RETURN substring(e.signature, 0, 70) AS error_now,
        substring(before.id, 0, 8) AS seen_in_session,
        round(score * 100) / 100 AS score,
        substring(coalesce(fix.command, before.fix_detail), 0, 70) AS what_fixed_it,
        e._nid AS _e, before._nid AS _b, fix._nid AS _x
-ORDER BY score DESC LIMIT 12`,
+ORDER BY useful, score DESC LIMIT 12`,
   },
   {
     key: 'secret',
