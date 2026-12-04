@@ -538,7 +538,7 @@ function beat() {
       const chapter = x => x.labels[0] === 'Session' && !quiet.has(x.id);
       const n = order.slice(0, k).filter(x => chapter(x.node)).length;
       const total = raw.nodes.filter(chapter).length;
-      $('chapter').firstElementChild.innerHTML = `Session ${n} of ${total}<small>${esc(String(o.node.properties.started_at || '').slice(0, 16).replace('T', ' '))} · ${esc(o.node.properties.model || 'agent')}</small>`;
+      $('chapter').firstElementChild.innerHTML = `Chapter ${n} of ${total}<small>session ${esc(String(o.node.properties.id || o.node.id).slice(0, 8))} · ${esc(String(o.node.properties.started_at || '').slice(0, 16).replace('T', ' '))} · ${esc(o.node.properties.model || 'agent')}</small>`;
       $('chapter').classList.add('show');
       setTimeout(() => $('chapter').classList.remove('show'), hold - 200);
     }
