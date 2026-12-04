@@ -126,7 +126,7 @@ for ingest and queries, vis-network for the drawing.
   ideas list (`examples/relate-ideas/`).
 - The whole tour, vector and full-text search included, runs in a browser tab.
 - Costs reproduce Claude Code's own reported cost for a session to the cent.
-- 44 tests; verified on a clean clone on Windows and macOS.
+- 47 tests; verified on a clean clone on Windows and macOS.
 
 ### What I learned
 
@@ -151,7 +151,7 @@ Claude Code sessions. The operator reviewed what was published.
 | Criterion (weight on the hackathon page) | Evidence |
 | --- | --- |
 | **Relate and connected context (30)** | The main use case *is* a traversal: `Prompt → ToolCall → File ← Commit`, plus `COMMITTED`, `SPENT`, `USED`, `SIMILAR_TO`. Vector index, full-text index, `shortestPath` and constraints in one committed store; embedded, served (MCP, Bolt, HTTP) and in WebAssembly. Judges see the graph in one click on the live page, or run `make tour` (10 queries). |
-| **Functionality and completeness (25)** | Record → redact → ingest (events, git, transcripts) → query → serve → self-query, end to end; 44 tests; verified on a clean clone on Windows and macOS; MCP starts from any shell. |
+| **Functionality and completeness (25)** | Record → redact → ingest (events, git, transcripts) → query → serve → self-query, end to end; 47 tests; verified on a clean clone on Windows and macOS; MCP starts from any shell. |
 | **Usefulness (20)** | Reviewers ("why is this here?"), maintainers ("what fixed this last time?"), leads ("what did this module cost?") and the next agent session. Measured: 12/13 against 0/13. Shown on a second repository. `hindsight init` adds it in one command with zero runtime dependencies. |
 | **Documentation and reproducibility (15)** | README in the official template (Use case, How it uses Relate, Setup and run, Where the data lives), for macOS, Linux and Windows, with and without make; `docs/SCHEMA.md`; no API key anywhere; `eval/run.py` reproduces the measurement. |
 | **Creativity (10)** | The repo is its own live dataset and replays in the browser; the black box is code-reviewable JSON; a real token pasted mid-session was committed redacted; an agent answering from the graph is itself recorded in the graph. |

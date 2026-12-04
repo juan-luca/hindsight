@@ -429,7 +429,7 @@ gets committed.
 
 ## Status
 
-Working and tested (44 tests, `make test`, plus `node tests/viewer_smoke.mjs` for the
+Working and tested (47 tests, `make test`, plus `node tests/viewer_smoke.mjs` for the
 live page's engine path): live recording on macOS/Linux/Windows, redaction and privacy
 gate, off-the-record sessions, incremental ingest (events + git + transcripts),
 tool-call → commit provenance, cost per file/session/model, error episodes with vector
