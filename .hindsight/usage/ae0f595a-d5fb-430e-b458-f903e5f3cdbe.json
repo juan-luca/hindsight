@@ -52,19 +52,24 @@
    "usd": 0.291
   },
   "viewer/index.html": {
+   "messages": 2,
+   "tokens_out": 2301,
+   "usd": 0.1291
+  },
+  "viewer/relate-load.js": {
    "messages": 1,
-   "tokens_out": 1082,
-   "usd": 0.0593
+   "tokens_out": 1268,
+   "usd": 0.0791
   }
  },
  "models": {
   "claude-opus-5-5": {
-   "cache_read": 19246212,
-   "cache_write": 218784,
-   "input": 218,
-   "messages": 109,
-   "output": 91782,
-   "usd": 7.436
+   "cache_read": 55986158,
+   "cache_write": 759719,
+   "input": 644,
+   "messages": 317,
+   "output": 254278,
+   "usd": 22.3631
   }
  },
  "session_id": "ae0f595a-d5fb-430e-b458-f903e5f3cdbe",

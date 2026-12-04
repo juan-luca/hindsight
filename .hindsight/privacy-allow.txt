@@ -4,3 +4,5 @@
 (?i)(?:users|home)[\\/]+ana\b
 # The tests of text cut mid-path: "ana" cut short ("an") and two other made-up accounts.
 (?i)(?:users|home)(?:\\|[\/])+(?:an|anabel|al)\b
+# Addresses on the domains reserved for examples (RFC 2606), such as a demo commit author:
+(?i)@example\.(?:com|org|net)\b
